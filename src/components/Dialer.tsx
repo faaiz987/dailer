@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildCallTarget, describeCallTarget } from "../lib/call";
+import { callElapsedMs, type CallSession, formatCallDuration } from "../lib/call-session";
 import {
   buildAddress,
   formatDateTime,
@@ -45,6 +46,10 @@ interface DialerProps {
   sessionActive: boolean;
   sessionPaused: boolean;
   settings: AppSettings;
+  /** Call being tracked for this lead, once its number was handed off. */
+  call: CallSession | null;
+  onCallStarted: (phone: string, label: string) => void;
+  onCallEnded: () => void;
   onDispose: (lead: Lead, disposition: Disposition, opts?: { callbackAt?: string; note?: string }) => void;
   onSkip: () => void;
   onBack: () => void;
@@ -146,6 +151,9 @@ export function Dialer({
   sessionActive,
   sessionPaused,
   settings,
+  call,
+  onCallStarted,
+  onCallEnded,
   onDispose,
   onSkip,
   onBack,
@@ -170,7 +178,17 @@ export function Dialer({
   const [callbackOpen, setCallbackOpen] = useState(false);
   const [callbackValue, setCallbackValue] = useState(toLocalInput(nextHour()));
   const [dncOpen, setDncOpen] = useState(false);
+  const [callClock, setCallClock] = useState(() => Date.now());
   const notesTimer = useRef<number | undefined>(undefined);
+
+  // Tick the on-call timer once a second while a call is live.
+  useEffect(() => {
+    if (!call || call.endedAt !== null) return;
+    setCallClock(Date.now());
+    const timer = window.setInterval(() => setCallClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [call?.startedAt, call?.endedAt]);
 
   useEffect(() => {
     setNotes(lead?.notes ?? "");
@@ -189,6 +207,7 @@ export function Dialer({
       `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lead.title} ${address}`)}`
     : "";
   const callTarget = lead?.phone ? buildCallTarget(lead.phone, settings) : null;
+  const callElapsed = call ? callElapsedMs(call, call.endedAt ?? callClock) : 0;
 
   const distribution = useMemo(() => {
     if (!lead) return [];
@@ -429,6 +448,7 @@ export function Dialer({
                 rel={callTarget.newTab ? "noreferrer" : undefined}
                 onClick={() => {
                   if (callTarget.copyNumber) void copyPhone();
+                  onCallStarted(lead.phone, callTarget.label);
                 }}
                 className="group inline-flex max-w-full items-center gap-3 rounded-md text-[clamp(1.45rem,6.5vw,2.6rem)] font-semibold tracking-tight text-primary transition-colors hover:text-primary/80"
                 title={describeCallTarget(callTarget)}
@@ -474,6 +494,63 @@ export function Dialer({
             </span>
           </div>
         </div>
+
+        {/* Call tracking — the browser can't see inside Zoom, so this stands in for call events */}
+        {call && call.endedAt === null && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.07] px-3 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span className="font-medium">Call in progress</span>
+              <span className="text-muted-foreground">{call.label}</span>
+              <span className="tabular font-semibold">{formatCallDuration(callElapsed)}</span>
+            </div>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onCallEnded}
+              title="Mark this call finished and return to logging"
+            >
+              <PhoneOff /> Call ended
+            </Button>
+          </div>
+        )}
+
+        {call && call.endedAt !== null && (
+          <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/[0.06] px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Check className="h-3.5 w-3.5 text-emerald-500" /> Call ended ·{" "}
+                <span className="tabular">{formatCallDuration(callElapsed)}</span>
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                {settings.dialerMode
+                  ? "Log an outcome and the next lead dials automatically"
+                  : "Log an outcome to load the next lead"}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                ["no_answer", "voicemail", "interested", "not_interested", "callback"] as Disposition[]
+              ).map((disposition) => (
+                <Button
+                  key={disposition}
+                  variant="outline"
+                  size="xs"
+                  disabled={lead.status === "dnc" || sessionPaused}
+                  onClick={() => runAction(disposition)}
+                >
+                  {DISPOSITIONS[disposition]}
+                </Button>
+              ))}
+              <Button variant="ghost" size="xs" onClick={onSkip} disabled={sessionPaused}>
+                Skip <SkipForward />
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Details grid */}
         <div className="grid gap-4 md:grid-cols-5">

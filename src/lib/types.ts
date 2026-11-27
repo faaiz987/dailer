@@ -102,7 +102,7 @@ export const DEFAULT_QUEUE: QueueConfig = {
 export type WebhookMethod = "GET" | "POST";
 
 /** Where a click-to-call is handed off. */
-export type CallMethod = "tel" | "google-voice" | "mightycall" | "rynga" | "custom";
+export type CallMethod = "tel" | "google-voice" | "zoom" | "mightycall" | "rynga" | "custom";
 
 export interface AppSettings {
   theme: "dark" | "light";

@@ -26,6 +26,11 @@ export const CALL_METHOD_OPTIONS: Array<{ value: CallMethod; label: string; hint
     hint: "Opens Google Voice's call page with the number prefilled. The tab must already be signed in to the Google account that owns your Voice number — otherwise Google shows its sign-up page.",
   },
   {
+    value: "zoom",
+    label: "Zoom Phone (app)",
+    hint: "Opens the Zoom app and dials the number straight away, from the Zoom Phone number on your signed-in account. Needs the Zoom app installed and signed in; Android blocks this link, so copy and paste into the Zoom app there.",
+  },
+  {
     value: "mightycall",
     label: "MightyCall (web app)",
     hint: "Opens app.mightycall.com and copies the number — paste it into the MightyCall dialpad. MightyCall has no public URL dial link.",
@@ -45,12 +50,14 @@ export const CALL_METHOD_OPTIONS: Array<{ value: CallMethod; label: string; hint
 export const CALL_METHOD_LABELS: Record<CallMethod, string> = {
   tel: "Phone app",
   "google-voice": "Google Voice",
+  zoom: "Zoom Phone",
   mightycall: "MightyCall",
   rynga: "Rynga",
   custom: "Custom URL",
 };
 
 const GOOGLE_VOICE_CALL = "https://voice.google.com/u/0/calls?a=nc,";
+const ZOOM_CALL = "zoomphonecall://";
 const MIGHTYCALL_HOME = "https://app.mightycall.com/";
 const RYNGA_HOME = "https://www.rynga.com/";
 
@@ -72,6 +79,14 @@ export function buildCallTarget(
         newTab: true,
         copyNumber: false,
         label: "Google Voice",
+        prefilled: Boolean(phone),
+      };
+    case "zoom":
+      return {
+        href: phone ? ZOOM_CALL + phone : "https://zoom.us/",
+        newTab: false,
+        copyNumber: false,
+        label: "Zoom Phone",
         prefilled: Boolean(phone),
       };
     case "mightycall":
@@ -131,5 +146,6 @@ export function describeCallTarget(target: CallTarget): string {
   if (target.copyNumber) return `Opens ${target.label} — number copied, paste it in`;
   if (!target.prefilled && target.label === "Phone app") return "Opens your phone app";
   if (target.label === "Google Voice") return "Opens Google Voice with this number — needs that account signed in";
+  if (target.label === "Zoom Phone") return "Dials this number in Zoom Phone — needs the Zoom app signed in";
   return `Opens ${target.label}${target.prefilled ? " with this number" : ""}`;
 }

@@ -1,6 +1,15 @@
 import Papa from "papaparse";
 import { describe, expect, it } from "vitest";
 import { buildCallTarget, describeCallTarget } from "../call";
+import {
+  callElapsedMs,
+  endCall,
+  endCallOnReturn,
+  formatCallDuration,
+  markCallHidden,
+  MIN_HANDOFF_MS,
+  startCall,
+} from "../call-session";
 import { buildCallLogCsv, buildWorkingCsv, EXTRA_COLUMNS, mergeHeaderNames } from "../export";
 import { expandScientific, formatPhone, getOpenState, normalizePhone, telHref } from "../format";
 import { buildLeads, parseFile, type ParsedTable } from "../parse";
@@ -335,6 +344,18 @@ describe("call destinations", () => {
     expect(describeCallTarget(target)).toContain("signed in");
   });
 
+  it("dials straight into Zoom Phone through its documented URI scheme", () => {
+    const target = buildCallTarget(phone, { callMethod: "zoom", callUrlTemplate: "" });
+    expect(target).toMatchObject({
+      href: "zoomphonecall://+15122801680",
+      newTab: false,
+      copyNumber: false,
+      label: "Zoom Phone",
+      prefilled: true,
+    });
+    expect(describeCallTarget(target)).toContain("Zoom Phone");
+  });
+
   it("opens web dialers that have no dial link and copies the number instead", () => {
     for (const callMethod of ["mightycall", "rynga"] as const) {
       const target = buildCallTarget(phone, { callMethod, callUrlTemplate: "" });
@@ -359,6 +380,46 @@ describe("call destinations", () => {
 
   it("offers a tel: fallback when a web dialer disappoints", () => {
     expect(telHref(phone)).toBe("tel:+15122801680");
+  });
+});
+
+describe("call tracking", () => {
+  const opening = { placeId: "ChIJtest", phone: "+15122801680", label: "Zoom Phone" };
+
+  it("times a call from the handoff", () => {
+    const session = startCall(opening, 1_000);
+    expect(callElapsedMs(session, 76_000)).toBe(75_000);
+    expect(formatCallDuration(75_000)).toBe("1:15");
+    expect(formatCallDuration(3_662_000)).toBe("1:01:02");
+    expect(formatCallDuration(-5)).toBe("0:00");
+    // A finished call keeps its duration however late the page is read.
+    const ended = endCall(session, 61_000);
+    expect(callElapsedMs(ended, 999_999)).toBe(60_000);
+  });
+
+  it("ends the call when the tab comes back after a real handoff", () => {
+    const session = startCall(opening, 1_000);
+    const hidden = markCallHidden(session, 2_000);
+    expect(hidden.hiddenAt).toBe(2_000);
+
+    // A quick blink to another tab is not a completed call.
+    const blinked = endCallOnReturn(hidden, 2_000 + MIN_HANDOFF_MS - 1);
+    expect(blinked.endedAt).toBeNull();
+    expect(blinked.hiddenAt).toBeNull();
+
+    const returned = endCallOnReturn(hidden, 62_000);
+    expect(returned).toMatchObject({ endedAt: 62_000, endReason: "returned", hiddenAt: null });
+    expect(callElapsedMs(returned, 62_000)).toBe(61_000);
+  });
+
+  it("keeps a manual end idempotent and ignores stray events", () => {
+    const session = startCall(opening, 0);
+    expect(endCallOnReturn(session, 5_000)).toBe(session);
+
+    const ended = endCall(session, 12_000);
+    expect(ended).toMatchObject({ endedAt: 12_000, endReason: "manual" });
+    expect(endCall(ended, 20_000)).toBe(ended);
+    expect(markCallHidden(ended, 30_000)).toBe(ended);
   });
 });
 

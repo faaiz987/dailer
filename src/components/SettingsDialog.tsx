@@ -125,6 +125,24 @@ export function SettingsDialog({
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
               {CALL_METHOD_OPTIONS.find((option) => option.value === settings.callMethod)?.hint}
             </p>
+            {settings.callMethod === "zoom" && (
+              <div className="mt-2 space-y-1.5 rounded-md border border-dashed px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                <p>
+                  The call button opens a <span className="font-mono">zoomphonecall://</span> link, which launches the
+                  Zoom desktop or mobile app and dials the number straight away using the Zoom Phone line on whichever
+                  account is signed in there. This app never sees your Zoom number or places the call itself.
+                </p>
+                <p>
+                  If nothing opens, install Zoom and sign in first. Android blocks this scheme, so on Android use
+                  Copy on the dialpad and paste into the Zoom app.
+                </p>
+                <p>
+                  Zoom only reports call events to a Marketplace app's public webhook endpoint, which this local-only app
+                  doesn't have — so the dialer times the call itself and treats coming back to this tab as the call
+                  ending.
+                </p>
+              </div>
+            )}
             {settings.callMethod === "google-voice" && (
               <div className="mt-2 space-y-1.5 rounded-md border border-dashed px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
                 <p>
@@ -148,6 +166,11 @@ export function SettingsDialog({
                 </p>
               </div>
             )}
+            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+              Every call is timed from the moment the number is handed off. The dialer marks it ended when you come
+              back to this tab or press <em>Call ended</em>, then loads the next lead as soon as you log the outcome —
+              and dials it too when dialer mode is on.
+            </p>
           </div>
           {settings.callMethod === "custom" && (
             <div>

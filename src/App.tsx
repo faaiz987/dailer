@@ -39,6 +39,15 @@ import {
   wipeAll,
 } from "./lib/db";
 import { buildCallTarget, type CallTarget } from "./lib/call";
+import {
+  callElapsedMs,
+  endCall,
+  endCallOnReturn,
+  formatCallDuration,
+  markCallHidden,
+  startCall,
+  type CallSession,
+} from "./lib/call-session";
 import { buildCallLogCsv, buildWorkingCsv, downloadCsv, exportStamp, mergeHeaderNames } from "./lib/export";
 import { formatPhone } from "./lib/format";
 import { buildLeads, parseFile } from "./lib/parse";
@@ -58,6 +67,32 @@ import { uid } from "./lib/utils";
 import { cn } from "./lib/utils";
 
 type View = "dialer" | "leads" | "dnc";
+
+const CALL_STORAGE_KEY = "lead-dialer-call";
+
+/**
+ * A handoff can reload the page (common on phones), so the call timer lives in
+ * sessionStorage and is restored on load.
+ */
+function readStoredCall(): CallSession | null {
+  try {
+    const raw = sessionStorage.getItem(CALL_STORAGE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<CallSession> | null;
+    if (!value || typeof value.startedAt !== "number" || typeof value.phone !== "string") return null;
+    return {
+      placeId: typeof value.placeId === "string" ? value.placeId : null,
+      phone: value.phone,
+      label: typeof value.label === "string" ? value.label : "your dialer",
+      startedAt: value.startedAt,
+      hiddenAt: typeof value.hiddenAt === "number" ? value.hiddenAt : null,
+      endedAt: typeof value.endedAt === "number" ? value.endedAt : null,
+      endReason: value.endReason === "returned" || value.endReason === "manual" ? value.endReason : null,
+    };
+  } catch {
+    return null;
+  }
+}
 
 const EMPTY_STATS = { calls: 0, connects: 0, interested: 0, callbacks: 0, dnc: 0, avgMs: 0 };
 
@@ -81,6 +116,8 @@ export default function App() {
   const [dialpadSeed, setDialpadSeed] = useState<string | undefined>(undefined);
   const [exportOpen, setExportOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [call, setCall] = useState<CallSession | null>(null);
+  const endedCallRef = useRef<number | null>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const notifiedRef = useRef<Set<string>>(new Set());
 
@@ -134,6 +171,51 @@ export default function App() {
     const timer = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(timer);
   }, []);
+
+  /* ----------------------------- Call tracking ----------------------------- */
+
+  useEffect(() => {
+    const stored = readStoredCall();
+    if (!stored) return;
+    // A fresh page load after a handoff means the call was already handed over.
+    setCall(stored.endedAt !== null ? stored : { ...stored, hiddenAt: null, endedAt: Date.now(), endReason: "returned" });
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (call) sessionStorage.setItem(CALL_STORAGE_KEY, JSON.stringify(call));
+      else sessionStorage.removeItem(CALL_STORAGE_KEY);
+    } catch {
+      /* storage can be blocked; tracking still works in memory */
+    }
+  }, [call]);
+
+  // Handing the number to Zoom or the phone app leaves this tab. Coming back is the
+  // only end-of-call signal a browser gets without Zoom's Marketplace webhooks, so
+  // treat a return after a real handoff as the end of the call.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      setCall((session) => {
+        if (!session) return session;
+        return document.hidden ? markCallHidden(session, Date.now()) : endCallOnReturn(session, Date.now());
+      });
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  useEffect(() => {
+    if (!call?.endedAt) {
+      endedCallRef.current = null;
+      return;
+    }
+    if (endedCallRef.current === call.startedAt) return;
+    endedCallRef.current = call.startedAt;
+    push(
+      `Call ended · ${formatCallDuration(callElapsedMs(call, call.endedAt))} — log the outcome to load the next lead`,
+      "info",
+    );
+  }, [call, push]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", settings.theme === "dark");
@@ -288,6 +370,7 @@ export default function App() {
   };
 
   const advanceFrom = (leadId: string | null, mode: "next" | "back" = "next"): Lead | null => {
+    setCall(null);
     const activeSession = sessionRef.current;
     const ids = activeSession ? activeSession.queue : previewQueue.map((lead) => lead.placeId);
     const from = leadId ? ids.indexOf(leadId) : -1;
@@ -354,6 +437,11 @@ export default function App() {
 
   const back = () => advanceFrom(currentLead?.placeId ?? null, "back");
 
+  /** Start timing a call the moment its destination is opened for this lead. */
+  const beginCall = (lead: Lead | null, phone: string, label: string) => {
+    setCall(startCall({ placeId: lead?.placeId ?? null, phone, label }, Date.now()));
+  };
+
   const dispose = (
     lead: Lead,
     disposition: Disposition,
@@ -399,7 +487,8 @@ export default function App() {
 
     const nextLead = advanceFrom(lead.placeId);
     if (settings.dialerMode && nextLead?.phone) {
-      openCallTarget(buildCallTarget(nextLead.phone, settings), nextLead.phone);
+      const target = buildCallTarget(nextLead.phone, settings);
+      if (openCallTarget(target, nextLead.phone)) beginCall(nextLead, nextLead.phone, target.label);
     }
   };
 
@@ -414,6 +503,7 @@ export default function App() {
   };
 
   const selectLead = (lead: Lead) => {
+    setCall(null);
     setCurrentId(lead.placeId);
     setQueueFinished(false);
     const activeSession = sessionRef.current;
@@ -567,20 +657,24 @@ export default function App() {
   };
 
   /** Hand the number to whichever destination is configured in Settings. */
-  const openCallTarget = (target: CallTarget, phone: string) => {
+  const openCallTarget = (target: CallTarget, phone: string): boolean => {
     if (!target.href) {
       push("Add your dialer URL in Settings → Where calls open", "error");
-      return;
+      return false;
     }
     if (!target.newTab) {
       window.location.href = target.href;
-      return;
+      return true;
     }
     if (target.copyNumber && phone) {
       void navigator.clipboard?.writeText(phone).catch(() => undefined);
     }
     const opened = window.open(target.href, "_blank", "noopener,noreferrer");
-    if (!opened) push("Pop-up blocked — allow pop-ups for this site, or tap the number", "error");
+    if (!opened) {
+      push("Pop-up blocked — allow pop-ups for this site, or tap the number", "error");
+      return false;
+    }
+    return true;
   };
 
   const callWebhook = (phone: string) => {
@@ -850,6 +944,9 @@ export default function App() {
                 sessionActive={!!session?.active}
                 sessionPaused={!!session && !session.active && !completed}
                 settings={settings}
+                call={call && call.placeId === currentLead?.placeId ? call : null}
+                onCallStarted={(phone, label) => beginCall(currentLead, phone, label)}
+                onCallEnded={() => setCall((session) => (session ? endCall(session, Date.now()) : session))}
                 onDispose={dispose}
                 onSkip={skip}
                 onBack={back}
