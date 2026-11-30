@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Search, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Search, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDateTime, formatPhone } from "../lib/format";
 import { flagsFor, statusLabel } from "../lib/queue";
@@ -18,8 +18,9 @@ function flagBadge(flags: ReturnType<typeof flagsFor>): string | null {
 type SortKey = "rank" | "title" | "category" | "rating" | "reviews" | "claimed" | "status" | "attempts" | "lastCalled";
 type SortDir = "asc" | "desc";
 
-const HEADER_HEIGHT = 38;
-const ROW_HEIGHT = 46;
+const HEADER_HEIGHT = 44;
+const ROW_HEIGHT = 52;
+const MOBILE_LIMIT = 150;
 
 interface ListViewProps {
   leads: Lead[];
@@ -134,28 +135,30 @@ export function ListView({ leads, onSelect }: ListViewProps) {
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <H>
-            <Users className="h-4 w-4 text-primary" /> Leads
-          </H>
-          <Badge variant="secondary" className="tabular">
-            {rows.length.toLocaleString()} shown
-          </Badge>
-          <span className="hidden text-[11px] text-muted-foreground sm:inline">{leads.length.toLocaleString()} total</span>
+    <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-soft">
+      <div className="space-y-3 border-b border-border/70 px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="text-[13px] font-semibold">Leads</span>
+            <Badge variant="secondary" className="tabular">
+              {rows.length.toLocaleString()} shown
+            </Badge>
+            <span className="hidden text-[11px] text-muted-foreground sm:inline">
+              {leads.length.toLocaleString()} total
+            </span>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Filter all leads…"
-              className="w-[210px] pl-8"
+              placeholder="Search all leads…"
+              className="pl-9"
             />
           </div>
-          <Select value={status} onChange={(event) => setStatus(event.target.value)} className="w-[170px]">
+          <Select value={status} onChange={(event) => setStatus(event.target.value)} className="sm:w-[190px]">
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -165,13 +168,82 @@ export function ListView({ leads, onSelect }: ListViewProps) {
         </div>
       </div>
 
+      {/* Mobile: card rows instead of a wide table */}
+      <div className="divide-y divide-border/60 md:hidden">
+        {rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <Search className="mb-3 h-6 w-6 text-muted-foreground/40" />
+            <div className="text-sm font-medium">No leads match these filters</div>
+            <div className="mt-1 text-xs text-muted-foreground">Try a different search or status.</div>
+          </div>
+        ) : (
+          rows.slice(0, MOBILE_LIMIT).map((lead) => {
+            const flags = flagsFor(lead);
+            const flag = flagBadge(flags);
+            return (
+              <button
+                key={lead.placeId}
+                type="button"
+                onClick={() => onSelect(lead)}
+                className={cn(
+                  "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-accent/60",
+                  flags.dnc && "opacity-60",
+                )}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-[13px] font-medium">{lead.title}</span>
+                    {flag && (
+                      <Badge
+                        variant={flags.dnc ? "destructive" : "warning"}
+                        className="shrink-0 px-1.5 py-0.5 text-[9px]"
+                        title={flags.reason ?? "Excluded from queue"}
+                      >
+                        {flag}
+                      </Badge>
+                    )}
+                  </span>
+                  <span className="mt-1 block truncate text-xs text-muted-foreground">
+                    {lead.categoryName || "Uncategorized"}
+                    <span className="mx-1.5 text-border">·</span>
+                    {lead.phone ? formatPhone(lead.phone) : "No phone"}
+                  </span>
+                  <span className="mt-1.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+                    <span className="text-amber-400">★</span>
+                    {lead.totalScore?.toFixed(1) ?? "—"}
+                    <span className="text-border">·</span>
+                    {lead.attempts || 0} {lead.attempts === 1 ? "try" : "tries"}
+                    {lead.lastCalledAt && (
+                      <>
+                        <span className="text-border">·</span>
+                        {formatDateTime(lead.lastCalledAt)}
+                      </>
+                    )}
+                  </span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-2">
+                  <StatusBadge status={lead.status} />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground/40" />
+                </span>
+              </button>
+            );
+          })
+        )}
+        {rows.length > MOBILE_LIMIT && (
+          <div className="px-4 py-3 text-center text-[11px] text-muted-foreground">
+            Showing the first {MOBILE_LIMIT} of {rows.length.toLocaleString()} — narrow the filters to see more.
+          </div>
+        )}
+      </div>
+
+      {/* Desktop: virtualized table */}
       <div
         ref={scrollRef}
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-        className="max-h-[calc(100vh-250px)] min-h-[400px] overflow-auto"
+        className="hidden max-h-[calc(100vh-300px)] min-h-[420px] overflow-auto md:block"
       >
-        <div className="sticky top-0 z-10 min-w-[1120px] border-b bg-card/95 backdrop-blur">
-          <div className="grid-table h-[38px] items-center px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="sticky top-0 z-10 min-w-[1120px] border-b border-border/70 bg-card/95 backdrop-blur">
+          <div className="grid-table h-[44px] items-center px-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             <SortHeader label="Business" active={sortKey === "title"} onClick={() => sortBy("title")} icon={sortIcon("title")} />
             <SortHeader label="Category" active={sortKey === "category"} onClick={() => sortBy("category")} icon={sortIcon("category")} />
             <span>Phone</span>
@@ -185,8 +257,8 @@ export function ListView({ leads, onSelect }: ListViewProps) {
         </div>
 
         {rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
-            <Search className="mb-3 h-6 w-6 text-muted-foreground/50" />
+          <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
+            <Search className="mb-3 h-6 w-6 text-muted-foreground/40" />
             <div className="text-sm font-medium">No leads match these filters</div>
             <div className="mt-1 text-xs text-muted-foreground">Try a different search or status filter.</div>
           </div>
@@ -209,7 +281,7 @@ export function ListView({ leads, onSelect }: ListViewProps) {
                     }}
                     style={{ height: ROW_HEIGHT }}
                     className={cn(
-                      "grid-table cursor-pointer items-center border-b border-border/50 px-3 text-xs transition-colors hover:bg-accent/50 focus-visible:bg-accent/60 focus-visible:outline-none",
+                      "grid-table cursor-pointer items-center border-b border-border/50 px-4 text-xs transition-colors hover:bg-accent/50 focus-visible:bg-accent/60 focus-visible:outline-none",
                       flags.dnc && "opacity-60",
                     )}
                   >
@@ -255,11 +327,11 @@ export function ListView({ leads, onSelect }: ListViewProps) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-[10px] text-muted-foreground">
-        <span>
-          Virtualized · {rows.length.toLocaleString()} rows · click a row to open it in the dialer
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-2.5 text-[11px] text-muted-foreground sm:px-5">
         <span className="flex items-center gap-1.5">
+          <Users className="h-3.5 w-3.5" /> {rows.length.toLocaleString()} rows · tap to open in the dialer
+        </span>
+        <span className="hidden items-center gap-1.5 md:flex">
           <Kbd>↑</Kbd>
           <Kbd>↓</Kbd>
           scroll
@@ -293,8 +365,4 @@ function SortHeader({
       {icon}
     </button>
   );
-}
-
-function H({ children }: { children: React.ReactNode }) {
-  return <span className="flex items-center gap-1.5 text-sm font-semibold">{children}</span>;
 }

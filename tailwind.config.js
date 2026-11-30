@@ -57,7 +57,8 @@ export default {
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       boxShadow: {
-        card: "0 1px 2px 0 rgb(0 0 0 / 0.05), 0 1px 3px 0 rgb(0 0 0 / 0.08)",
+        card: "0 1px 2px 0 rgb(0 0 0 / 0.04), 0 10px 30px -18px rgb(0 0 0 / 0.35)",
+        soft: "0 1px 2px 0 rgb(0 0 0 / 0.03), 0 4px 16px -10px rgb(0 0 0 / 0.25)",
       },
     },
   },

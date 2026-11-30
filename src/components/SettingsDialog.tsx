@@ -86,7 +86,7 @@ export function SettingsDialog({
       size="lg"
       footer={<Button onClick={onClose}>Done</Button>}
     >
-      <div className="space-y-6">
+      <div className="space-y-7">
         <Section icon={PhoneCall} title="Calling">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -122,11 +122,11 @@ export function SettingsDialog({
                 </option>
               ))}
             </Select>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
               {CALL_METHOD_OPTIONS.find((option) => option.value === settings.callMethod)?.hint}
             </p>
             {settings.callMethod === "zoom" && (
-              <div className="mt-2 space-y-1.5 rounded-md border border-dashed px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              <div className="mt-2.5 space-y-2 rounded-lg bg-muted/40 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
                 <p>
                   The call button opens a <span className="font-mono">zoomphonecall://</span> link, which launches the
                   Zoom desktop or mobile app and dials the number straight away using the Zoom Phone line on whichever
@@ -144,7 +144,7 @@ export function SettingsDialog({
               </div>
             )}
             {settings.callMethod === "google-voice" && (
-              <div className="mt-2 space-y-1.5 rounded-md border border-dashed px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              <div className="mt-2.5 space-y-2 rounded-lg bg-muted/40 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
                 <p>
                   The link only carries the number to <em>call</em>. Your caller ID and voice line come from whichever
                   Google account is signed in to Voice in the tab that opens — this app never sees or sends your Voice
@@ -166,7 +166,7 @@ export function SettingsDialog({
                 </p>
               </div>
             )}
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
               Every call is timed from the moment the number is handed off. The dialer marks it ended when you come
               back to this tab or press <em>Call ended</em>, then loads the next lead as soon as you log the outcome —
               and dials it too when dialer mode is on.
@@ -182,7 +182,7 @@ export function SettingsDialog({
                 spellCheck={false}
                 inputMode="url"
               />
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 <code className="rounded bg-muted px-1 py-0.5 text-foreground">{"{phone}"}</code> is replaced with the
                 E.164 number (e.g. <span className="font-mono">%2B15122801680</span>) and opened in a new tab. Without
                 the placeholder the number is appended as <span className="font-mono">?phone=</span>. Leave empty to keep
@@ -218,13 +218,13 @@ export function SettingsDialog({
         </Section>
 
         <Section icon={Zap} title="Cloud phone click-to-call (optional)">
-          <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
             Add a webhook URL from Twilio, Aircall, or your dialer. Use{" "}
             <code className="rounded bg-muted px-1 py-0.5 text-foreground">{"{phone}"}</code> where the E.164 number
             should go. POST requests send a form body with <code className="text-foreground">To</code> and{" "}
             <code className="text-foreground">Phone</code>. Nothing is sent until you press Click-to-call.
           </p>
-          <div className="grid gap-2 sm:grid-cols-[1fr_110px]">
+          <div className="grid gap-3 sm:grid-cols-[1fr_110px]">
             <div>
               <Label>Webhook URL</Label>
               <Input
@@ -245,7 +245,7 @@ export function SettingsDialog({
               </Select>
             </div>
           </div>
-          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
             {settings.webhookUrl.includes("{phone}") ? (
               <>
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Placeholder detected — Click-to-call button
@@ -264,17 +264,17 @@ export function SettingsDialog({
         </Section>
 
         <Section icon={Database} title="Data">
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-md border bg-background/40 px-3 py-2">
-              <div className="text-lg font-semibold tabular">{leadCount.toLocaleString()}</div>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Leads in IndexedDB</div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-lg border border-border/70 bg-background/50 px-4 py-3">
+              <div className="text-xl font-semibold tabular">{leadCount.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-muted-foreground">Leads in IndexedDB</div>
             </div>
-            <div className="rounded-md border bg-background/40 px-3 py-2">
-              <div className="text-lg font-semibold tabular">{attemptCount.toLocaleString()}</div>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Logged attempts</div>
+            <div className="rounded-lg border border-border/70 bg-background/50 px-4 py-3">
+              <div className="text-xl font-semibold tabular">{attemptCount.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-muted-foreground">Logged attempts</div>
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3.5 flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={onOpenImport}>
               <Upload /> Import more leads
             </Button>
@@ -288,17 +288,17 @@ export function SettingsDialog({
               <Keyboard /> Shortcuts
             </Button>
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+          <p className="mt-3 flex items-center gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             All lead data, notes and call history live in this browser. No network requests are made with your leads.
           </p>
-          <div className="mt-3 border-t pt-3">
+          <div className="mt-4 border-t border-border/70 pt-4">
             {!confirmClear ? (
               <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-300" onClick={() => setConfirmClear(true)}>
                 <Trash2 /> Clear all local data
               </Button>
             ) : (
-              <div className="rounded-md border border-red-500/30 bg-red-500/5 p-3">
+              <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-4">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-red-400">
                   <AlertTriangle className="h-3.5 w-3.5" /> Delete every lead and call log?
                 </div>
@@ -326,7 +326,7 @@ export function SettingsDialog({
           </div>
         </Section>
 
-        <div className="flex items-center justify-between border-t pt-3 text-[10px] text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border/70 pt-4 text-[11px] text-muted-foreground">
           <span>Lead Dialer · local-first · v1.0</span>
           <Badge variant="outline">No account · no tracking</Badge>
         </div>
@@ -345,11 +345,14 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section>
-      <h3 className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        <Icon className="h-3.5 w-3.5" /> {title}
+    <section className="border-t border-border/70 pt-6 first:border-t-0 first:pt-0">
+      <h3 className="mb-3.5 flex items-center gap-2 text-[13px] font-semibold text-foreground">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
+          <Icon className="h-3.5 w-3.5" />
+        </span>
+        {title}
       </h3>
-      <div className="space-y-3">{children}</div>
+      <div className="space-y-3.5">{children}</div>
     </section>
   );
 }
@@ -366,10 +369,10 @@ function ToggleRow({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 rounded-md border bg-background/40 p-3">
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-border/70 bg-background/50 p-3.5">
       <div>
-        <div className="text-xs font-medium">{title}</div>
-        <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{description}</div>
+        <div className="text-[13px] font-medium">{title}</div>
+        <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</div>
       </div>
       <Switch checked={checked} onCheckedChange={onChange} label={title} />
     </div>

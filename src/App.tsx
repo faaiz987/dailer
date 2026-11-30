@@ -4,7 +4,6 @@ import {
   Download,
   FileSpreadsheet,
   Grid3x3,
-  Keyboard,
   List,
   Moon,
   Phone,
@@ -25,7 +24,7 @@ import { SessionBar } from "./components/SessionBar";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { DueCallbacksCard, SideRail } from "./components/SideRail";
-import { Badge, Button, Kbd, useToast } from "./components/ui";
+import { Button, Kbd, useToast } from "./components/ui";
 import {
   loadImportHeaders,
   loadLeads,
@@ -755,8 +754,8 @@ export default function App() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl border bg-card">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border/80 bg-card shadow-soft">
           <PhoneCall className="h-5 w-5 animate-pulse text-primary" />
         </div>
         <div className="text-sm text-muted-foreground">Opening local lead database…</div>
@@ -766,33 +765,33 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-        <div className="mx-auto flex h-12 max-w-[1560px] items-center justify-between gap-3 px-3 sm:px-5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
               <PhoneCall className="h-4 w-4" />
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold tracking-tight">Lead Dialer</span>
-              <Badge variant="outline" className="hidden font-mono text-[9px] sm:inline-flex">
-                LOCAL
-              </Badge>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold leading-tight tracking-tight">Lead Dialer</div>
+              <div className="hidden truncate text-[11px] leading-tight text-muted-foreground sm:block">
+                Local calling workspace
+              </div>
             </div>
           </div>
 
-          <nav className="hidden items-center gap-0.5 rounded-md border bg-card/60 p-0.5 md:flex">
-            <Tab active={view === "dialer"} onClick={() => setView("dialer")} icon={<Phone className="h-3.5 w-3.5" />}>
+          <nav className="hidden items-center gap-1 rounded-full border border-border/70 bg-muted/40 p-1 md:flex">
+            <Tab active={view === "dialer"} onClick={() => setView("dialer")} icon={<Phone className="h-4 w-4" />}>
               Dialer
             </Tab>
-            <Tab active={view === "leads"} onClick={() => setView("leads")} icon={<List className="h-3.5 w-3.5" />}>
+            <Tab active={view === "leads"} onClick={() => setView("leads")} icon={<List className="h-4 w-4" />}>
               Leads <span className="tabular text-muted-foreground">{leads.length}</span>
             </Tab>
-            <Tab active={view === "dnc"} onClick={() => setView("dnc")} icon={<Ban className="h-3.5 w-3.5" />}>
+            <Tab active={view === "dnc"} onClick={() => setView("dnc")} icon={<Ban className="h-4 w-4" />}>
               DNC {dncCount > 0 && <span className="tabular text-red-400">{dncCount}</span>}
             </Tab>
           </nav>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Button variant="outline" size="sm" onClick={() => setImportOpen(true)} className="hidden sm:inline-flex">
               <Upload /> Import
             </Button>
@@ -809,23 +808,16 @@ export default function App() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={exportWorking}
-                aria-label="Export working leads CSV"
-                className="rounded-r-none"
+                onClick={() => setExportOpen((open) => !open)}
+                aria-label="Export leads"
+                aria-expanded={exportOpen}
+                className="gap-1.5"
               >
                 <Download /> <span className="hidden sm:inline">Export</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setExportOpen((open) => !open)}
-                aria-label="More export options"
-                className="rounded-l-none border-l-0 px-1.5"
-              >
-                <ChevronDown className="!h-3.5 !w-3.5" />
+                <ChevronDown className="!h-3.5 !w-3.5 opacity-60" />
               </Button>
               {exportOpen && (
-                <div className="absolute right-0 z-40 mt-1 w-60 overflow-hidden rounded-md border bg-popover p-1 shadow-xl">
+                <div className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-xl border border-border/80 bg-popover p-1.5 shadow-xl">
                   <MenuItem
                     icon={<FileSpreadsheet />}
                     title="Working leads CSV"
@@ -842,21 +834,12 @@ export default function App() {
               )}
             </div>
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => openDialpad()}
-              title="Open the dialpad (D)"
-              className="hidden lg:inline-flex"
-            >
-              <Grid3x3 /> Dialpad
-            </Button>
-            <Button
-              variant="outline"
+              variant="ghost"
               size="iconSm"
               onClick={() => openDialpad()}
               title="Open the dialpad (D)"
               aria-label="Open the dialpad"
-              className="lg:hidden"
+              className="hidden sm:inline-flex"
             >
               <Grid3x3 />
             </Button>
@@ -868,37 +851,28 @@ export default function App() {
             >
               {settings.theme === "dark" ? <Sun /> : <Moon />}
             </Button>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => setShortcutsOpen(true)}
-              title="Keyboard shortcuts (?)"
-              className="hidden lg:inline-flex"
-            >
-              <Keyboard />
-            </Button>
             <Button variant="ghost" size="iconSm" onClick={() => setSettingsOpen(true)} title="Settings">
               <Settings />
             </Button>
           </div>
         </div>
 
-        <nav className="flex items-center gap-0.5 border-t px-3 py-1.5 md:hidden">
-          <Tab active={view === "dialer"} onClick={() => setView("dialer")} icon={<Phone className="h-3.5 w-3.5" />}>
+        <nav className="flex items-center gap-1 border-t border-border/70 px-3 py-2 md:hidden">
+          <Tab active={view === "dialer"} onClick={() => setView("dialer")} icon={<Phone className="h-4 w-4" />}>
             Dialer
           </Tab>
-          <Tab active={view === "leads"} onClick={() => setView("leads")} icon={<List className="h-3.5 w-3.5" />}>
+          <Tab active={view === "leads"} onClick={() => setView("leads")} icon={<List className="h-4 w-4" />}>
             Leads <span className="tabular text-muted-foreground">{leads.length}</span>
           </Tab>
-          <Tab active={view === "dnc"} onClick={() => setView("dnc")} icon={<Ban className="h-3.5 w-3.5" />}>
+          <Tab active={view === "dnc"} onClick={() => setView("dnc")} icon={<Ban className="h-4 w-4" />}>
             DNC {dncCount > 0 && <span className="tabular text-red-400">{dncCount}</span>}
           </Tab>
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-[1560px] flex-1 px-3 py-4 sm:px-5">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
         {view === "dialer" && (
-          <>
+          <div className="space-y-4 sm:space-y-5">
             {leads.length > 0 && (
               <QueueBuilder
                 config={queueConfig}
@@ -911,7 +885,7 @@ export default function App() {
                 onStartSession={startSession}
               />
             )}
-            {leads.length > 0 && (
+            {leads.length > 0 && session && (
               <SessionBar
                 session={session}
                 stats={stats}
@@ -924,15 +898,15 @@ export default function App() {
             )}
 
             {leads.length > 0 && dueCallbacks.length > 0 && (
-              <div className="mt-3 xl:hidden">
+              <div className="xl:hidden">
                 <DueCallbacksCard dueCallbacks={dueCallbacks} onSelect={selectLead} onSnooze={snooze} />
               </div>
             )}
 
             <div
               className={cn(
-                "mt-3 grid gap-3",
-                leads.length > 0 && "xl:grid-cols-[minmax(0,1fr)_312px]",
+                "grid gap-4 sm:gap-5",
+                leads.length > 0 && "xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start",
               )}
             >
               <Dialer
@@ -978,27 +952,28 @@ export default function App() {
               )}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-muted-foreground">
-              <span className="flex items-center gap-1.5">
+            <div className="flex flex-col gap-2 pt-1 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 100% local · {leads.length.toLocaleString()} leads · {attemptCount.toLocaleString()} attempts logged
               </span>
-              <span className="flex items-center gap-1">
-                <Kbd>/</Kbd> search <Kbd>1</Kbd>–<Kbd>6</Kbd> dispositions <Kbd>9</Kbd> DNC <Kbd>?</Kbd> help
+              <span className="hidden items-center gap-1.5 sm:flex">
+                <Kbd>/</Kbd> search <span className="mx-0.5">·</span> <Kbd>1</Kbd>–<Kbd>6</Kbd> outcomes{" "}
+                <span className="mx-0.5">·</span> <Kbd>?</Kbd> help
               </span>
             </div>
-          </>
+          </div>
         )}
 
         {view === "leads" && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-                  <Users className="h-4 w-4 text-primary" /> All leads
+                <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+                  <Users className="h-5 w-5 text-primary" /> All leads
                 </h1>
-                <p className="text-xs text-muted-foreground">
-                  Every imported lead, including flagged and DNC records. Click a row to open it in the dialer.
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Every imported lead, including flagged and DNC records. Open one to call it from the dialer.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1011,13 +986,13 @@ export default function App() {
               </div>
             </div>
             {leads.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-lg border border-dashed bg-card/60 px-6 py-20 text-center">
-                <Users className="mb-3 h-8 w-8 text-muted-foreground/40" />
-                <div className="text-sm font-medium">No leads yet</div>
-                <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-card/50 px-6 py-20 text-center">
+                <Users className="mb-4 h-8 w-8 text-muted-foreground/40" />
+                <div className="text-base font-medium">No leads yet</div>
+                <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
                   Import your Google Maps spreadsheet or load the sample dataset to see the list.
                 </p>
-                <div className="mt-4 flex gap-2">
+                <div className="mt-5 flex gap-2">
                   <Button onClick={() => setImportOpen(true)}>Import leads</Button>
                   <Button variant="outline" onClick={() => void loadSample()}>
                     Load sample data
@@ -1092,8 +1067,10 @@ function Tab({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex flex-1 items-center justify-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors md:flex-none",
-        active ? "bg-accent text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+        "flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors md:flex-none",
+        active
+          ? "bg-card text-foreground shadow-sm ring-1 ring-border/60 md:ring-0"
+          : "text-muted-foreground hover:text-foreground",
       )}
     >
       {icon}
@@ -1117,12 +1094,12 @@ function MenuItem({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-start gap-2 rounded px-2 py-2 text-left transition-colors hover:bg-accent"
+      className="flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent"
     >
-      <span className="mt-0.5 text-muted-foreground [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>
+      <span className="mt-0.5 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
       <span>
-        <span className="block text-xs font-medium">{title}</span>
-        <span className="block text-[10px] text-muted-foreground">{subtitle}</span>
+        <span className="block text-[13px] font-medium">{title}</span>
+        <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{subtitle}</span>
       </span>
     </button>
   );

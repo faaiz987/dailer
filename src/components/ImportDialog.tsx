@@ -143,12 +143,12 @@ export function ImportDialog({
         <ImportReceipt summary={summary} />
       ) : table && preview ? (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg bg-muted/40 px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
               <FileSpreadsheet className="h-4 w-4 shrink-0 text-primary" />
               <span className="truncate text-sm font-medium">{table.fileName}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <Badge variant="secondary" className="tabular">
                 {table.rows.length.toLocaleString()} rows
               </Badge>
@@ -185,7 +185,7 @@ export function ImportDialog({
             <Stat label="Permanently closed" value={preview.summary.permanentlyClosed} tone="muted" />
           </div>
 
-          <details className="group rounded-md border">
+          <details className="group rounded-lg border border-border/70">
             <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
               <span>Column mapping ({table.matchedHeaders.length} matched, case-insensitive)</span>
               <span className="text-[11px] group-open:hidden">Show</span>
@@ -267,7 +267,7 @@ export function ImportDialog({
               {parsing ? "Reading file…" : dragging ? "Drop to import" : "Drop your CSV or Excel file here"}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">or click to browse · .csv, .xlsx, .xls</div>
-            <div className="mt-4 flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground/70">
+            <div className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground/70">
               <span className="h-1 w-1 rounded-full bg-emerald-500" /> Parsed locally · never uploaded
             </div>
           </div>
@@ -287,9 +287,9 @@ export function ImportDialog({
               {error}
             </div>
           )}
-          <div className="rounded-md border bg-muted/20 p-3">
-            <div className="text-xs font-medium">Expected columns</div>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          <div className="rounded-lg bg-muted/30 p-4">
+            <div className="text-[13px] font-medium">Expected columns</div>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
               Headers are matched exactly, case-insensitively. The scraper columns for business identity, phone, hours,
               reviews, claimed status and rank are all recognized. <span className="text-foreground">placeId</span> is
               the unique key; duplicate rows are skipped automatically.
@@ -313,10 +313,10 @@ function OptionToggle({
   description: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-md border bg-background/40 p-3">
+    <div className="flex items-start justify-between gap-3 rounded-lg border border-border/70 bg-background/50 p-3.5">
       <div>
-        <div className="text-xs font-medium">{title}</div>
-        <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{description}</div>
+        <div className="text-[13px] font-medium">{title}</div>
+        <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</div>
       </div>
       <Switch checked={checked} onCheckedChange={onChange} label={title} />
     </div>
@@ -325,7 +325,7 @@ function OptionToggle({
 
 function Stat({ label, value, tone }: { label: string; value: number; tone: "success" | "warning" | "muted" }) {
   return (
-    <div className="rounded-md border bg-background/40 px-3 py-2">
+    <div className="rounded-lg border border-border/70 bg-background/50 px-3.5 py-3">
       <div
         className={cn(
           "text-lg font-semibold tabular",
@@ -334,7 +334,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: "suc
       >
         {value.toLocaleString()}
       </div>
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="mt-0.5 text-[11px] text-muted-foreground">{label}</div>
     </div>
   );
 }

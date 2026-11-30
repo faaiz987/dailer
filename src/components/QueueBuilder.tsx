@@ -25,7 +25,7 @@ export function QueueBuilder({
   sessionActive,
   onStartSession,
 }: QueueBuilderProps) {
-  const [open, setOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768);
+  const [open, setOpen] = useState(false);
 
   const activeFilters = [
     config.category !== "all",
@@ -41,22 +41,34 @@ export function QueueBuilder({
   ].filter(Boolean).length;
 
   return (
-    <div className="rounded-lg border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+    <div className="rounded-xl border border-border/80 bg-card shadow-soft">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+          className="group flex items-center gap-2.5 text-left"
         >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Queue builder
-          {activeFilters > 0 && <Badge variant="default">{activeFilters} filters</Badge>}
-          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !open && "-rotate-90")} />
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground group-hover:text-foreground">
+            <SlidersHorizontal className="h-4 w-4" />
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] font-medium">Queue settings</span>
+            {activeFilters > 0 ? (
+              <Badge variant="default">{activeFilters} active</Badge>
+            ) : (
+              <span className="hidden text-xs text-muted-foreground sm:inline">Default order</span>
+            )}
+            <ChevronDown
+              className={cn("h-4 w-4 text-muted-foreground transition-transform", open && "rotate-180")}
+            />
+          </span>
         </button>
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <span className="tabular">
-            <span className="font-medium text-foreground">{matchCount.toLocaleString()}</span> of {totalCount.toLocaleString()} leads match
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs text-muted-foreground tabular">
+            <span className="font-semibold text-foreground">{matchCount.toLocaleString()}</span>
+            <span className="hidden sm:inline"> of {totalCount.toLocaleString()}</span> leads
           </span>
           {activeFilters > 0 && (
             <Button variant="ghost" size="xs" onClick={onReset} className="text-muted-foreground">
@@ -70,34 +82,84 @@ export function QueueBuilder({
       </div>
 
       {open && (
-        <div className="grid gap-x-3 gap-y-2.5 border-t px-3 py-3 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="lg:col-span-4">
+        <div className="space-y-5 border-t border-border/70 px-4 py-5 sm:px-5">
+          <div>
             <Label htmlFor="queue-search">
               Search <Kbd className="ml-1">/</Kbd>
             </Label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="queue-search"
                 value={config.search}
                 onChange={(event) => onChange({ search: event.target.value })}
                 placeholder="Business name, phone, city…"
-                className="pl-8"
+                className="pl-9"
               />
             </div>
           </div>
-          <div className="lg:col-span-2">
-            <Label>Category</Label>
-            <Select value={config.category} onChange={(event) => onChange({ category: event.target.value })}>
-              <option value="all">All categories</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </Select>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Label>Category</Label>
+              <Select value={config.category} onChange={(event) => onChange({ category: event.target.value })}>
+                <option value="all">All categories</option>
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label>Claimed</Label>
+              <Select
+                value={config.claimed}
+                onChange={(event) => onChange({ claimed: event.target.value as QueueConfig["claimed"] })}
+              >
+                <option value="any">Any</option>
+                <option value="claimed">Claimed</option>
+                <option value="unclaimed">Unclaimed</option>
+              </Select>
+            </div>
+            <div>
+              <Label>Neighborhood / ZIP</Label>
+              <Input
+                value={config.location}
+                onChange={(event) => onChange({ location: event.target.value })}
+                placeholder="South Lamar, 78704…"
+              />
+            </div>
+            <div>
+              <Label>Order by</Label>
+              <div className="flex gap-2">
+                <Select
+                  value={config.sort}
+                  onChange={(event) => {
+                    const sort = event.target.value as QueueConfig["sort"];
+                    onChange({ sort, ...(sort === "random" ? { randomSeed: Date.now() % 1000000 } : {}) });
+                  }}
+                >
+                  <option value="rank">Spreadsheet rank</option>
+                  <option value="rating">Rating (high → low)</option>
+                  <option value="reviews">Review count</option>
+                  <option value="random">Random</option>
+                </Select>
+                {config.sort === "random" && (
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    title="Reshuffle"
+                    onClick={() => onChange({ randomSeed: Date.now() % 1000000 })}
+                  >
+                    <Dices />
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label>Min rating</Label>
               <Input
@@ -122,8 +184,6 @@ export function QueueBuilder({
                 onChange={(event) => onChange({ maxRating: event.target.value })}
               />
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
             <div>
               <Label>Min reviews</Label>
               <Input
@@ -145,62 +205,17 @@ export function QueueBuilder({
               />
             </div>
           </div>
-          <div className="lg:col-span-2">
-            <Label>Claimed</Label>
-            <Select
-              value={config.claimed}
-              onChange={(event) => onChange({ claimed: event.target.value as QueueConfig["claimed"] })}
-            >
-              <option value="any">Any</option>
-              <option value="claimed">Claimed</option>
-              <option value="unclaimed">Unclaimed</option>
-            </Select>
-          </div>
-          <div className="lg:col-span-3">
-            <Label>Neighborhood / ZIP</Label>
-            <Input
-              value={config.location}
-              onChange={(event) => onChange({ location: event.target.value })}
-              placeholder="South Lamar, 78704…"
-            />
-          </div>
-          <div className="lg:col-span-2">
-            <Label>Order by</Label>
-            <div className="flex gap-1.5">
-              <Select
-                value={config.sort}
-                onChange={(event) => {
-                  const sort = event.target.value as QueueConfig["sort"];
-                  onChange({ sort, ...(sort === "random" ? { randomSeed: Date.now() % 1000000 } : {}) });
-                }}
-              >
-                <option value="rank">Spreadsheet rank</option>
-                <option value="rating">Rating (high → low)</option>
-                <option value="reviews">Review count</option>
-                <option value="random">Random</option>
-              </Select>
-              {config.sort === "random" && (
-                <Button
-                  variant="outline"
-                  size="icon"
-                  title="Reshuffle"
-                  onClick={() => onChange({ randomSeed: Date.now() % 1000000 })}
-                >
-                  <Dices />
-                </Button>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-end gap-x-5 gap-y-2 pb-0.5 sm:col-span-2 lg:col-span-7">
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border/70 pt-4">
+            <label className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
               <Switch
                 checked={config.includeFlagged}
                 onCheckedChange={(includeFlagged) => onChange({ includeFlagged })}
                 label="Include flagged leads"
               />
-              Include flagged (closed, area, no phone)
+              Include flagged
             </label>
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <label className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
               <Switch
                 checked={config.includeSnoozed}
                 onCheckedChange={(includeSnoozed) => onChange({ includeSnoozed })}
@@ -208,8 +223,8 @@ export function QueueBuilder({
               />
               Include snoozed
             </label>
-            <span className="hidden text-[10px] text-muted-foreground/60 xl:inline">
-              DNC is always excluded · defaults: {DEFAULT_QUEUE.sort}
+            <span className="text-[11px] text-muted-foreground/70">
+              DNC is always excluded · default order: {DEFAULT_QUEUE.sort}
             </span>
           </div>
         </div>

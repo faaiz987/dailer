@@ -33,7 +33,7 @@ export function SideRail({
     : queue.slice(Math.max(0, currentIndex + 1), Math.max(0, currentIndex + 1) + 7);
 
   return (
-    <aside className="space-y-3 xl:sticky xl:top-[72px] xl:self-start">
+    <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
       <DueCallbacksCard
         dueCallbacks={dueCallbacks}
         onSelect={onSelect}
@@ -41,41 +41,41 @@ export function SideRail({
         className="hidden xl:block"
       />
 
-      <Card className="overflow-hidden">
-        <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <Clock className="h-3.5 w-3.5" /> Up next
+      <Card className="overflow-hidden shadow-soft">
+        <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-4">
+          <div className="flex items-center gap-2 text-[13px] font-semibold">
+            <Clock className="h-4 w-4 text-muted-foreground" /> Up next
           </div>
-          <span className="text-[10px] tabular text-muted-foreground">
+          <span className="text-[11px] tabular text-muted-foreground">
             {completed ? 0 : queue.length} in queue
           </span>
         </div>
         {upNext.length ? (
-          <div className="divide-y">
+          <div className="divide-y divide-border/60 border-y border-border/60">
             {upNext.map((lead, index) => (
               <button
                 key={lead.placeId}
                 type="button"
                 onClick={() => onSelect(lead)}
-                className="group flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-accent/60"
+                className="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/50"
               >
-                <span className="w-4 shrink-0 text-right text-[10px] tabular text-muted-foreground">
+                <span className="w-4 shrink-0 text-right text-[11px] tabular text-muted-foreground/70">
                   {(currentIndex >= 0 ? currentIndex + 2 : 0) + index}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-medium group-hover:text-primary">{lead.title}</span>
-                  <span className="flex items-center gap-1 truncate text-[10px] text-muted-foreground">
+                  <span className="block truncate text-[13px] font-medium group-hover:text-primary">{lead.title}</span>
+                  <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-muted-foreground">
                     {lead.totalScore ? `${lead.totalScore.toFixed(1)}★` : "—"}
                     <span className="text-border">·</span>
                     {lead.categoryName || "Uncategorized"}
                   </span>
                 </span>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50 group-hover:text-foreground" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40 group-hover:text-foreground" />
               </button>
             ))}
           </div>
         ) : (
-          <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+          <div className="border-y border-border/60 px-4 py-8 text-center text-xs text-muted-foreground">
             {completed
               ? "Queue complete — start a new session."
               : queue.length
@@ -83,8 +83,8 @@ export function SideRail({
                 : "No leads in the active queue."}
           </div>
         )}
-        <div className="flex items-center justify-between gap-2 border-t px-3 py-2">
-          <span className="text-[10px] text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
+          <span className="text-[11px] text-muted-foreground">
             {upcomingCallbacks > 0
               ? `${upcomingCallbacks} upcoming callback${upcomingCallbacks === 1 ? "" : "s"}`
               : "No upcoming callbacks"}
@@ -95,14 +95,14 @@ export function SideRail({
         </div>
       </Card>
 
-      <Card className="hidden px-3 py-2.5 xl:block">
+      <Card className="hidden px-4 py-3.5 xl:block">
         <button
           type="button"
           onClick={onOpenShortcuts}
           className="flex w-full items-center justify-between gap-2 text-left"
         >
-          <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Keyboard className="h-3.5 w-3.5" /> Keyboard-first
+          <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+            <Keyboard className="h-4 w-4" /> Keyboard-first
           </span>
           <span className="flex items-center gap-1">
             <Kbd>1</Kbd>
@@ -111,8 +111,8 @@ export function SideRail({
             <Kbd>?</Kbd>
           </span>
         </button>
-        <div className="mt-2 flex items-center gap-2 text-[10px] text-muted-foreground">
-          <CalendarClock className="h-3 w-3" />
+        <div className="mt-2.5 flex items-center gap-2 text-[11px] leading-relaxed text-muted-foreground">
+          <CalendarClock className="h-3.5 w-3.5 shrink-0" />
           Callback leads resurface automatically in this rail.
         </div>
       </Card>
@@ -133,25 +133,25 @@ export function DueCallbacksCard({
 }) {
   if (!dueCallbacks.length) return null;
   return (
-    <Card className={cn("overflow-hidden border-violet-500/30", className)}>
-      <div className="flex items-center justify-between gap-2 border-b border-violet-500/20 bg-violet-500/10 px-3 py-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-violet-300">
-          <AlarmClock className="h-3.5 w-3.5" />
+    <Card className={cn("overflow-hidden border-violet-500/30 shadow-soft", className)}>
+      <div className="flex items-center justify-between gap-2 bg-violet-500/[0.08] px-4 py-3">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-violet-300">
+          <AlarmClock className="h-4 w-4" />
           Due callbacks
         </div>
         <Badge variant="violet">{dueCallbacks.length}</Badge>
       </div>
-      <div className="max-h-64 divide-y overflow-y-auto">
+      <div className="max-h-72 divide-y divide-border/60 overflow-y-auto border-t border-violet-500/20">
         {dueCallbacks.map((lead) => (
-          <div key={lead.placeId} className="px-3 py-2">
+          <div key={lead.placeId} className="px-4 py-3">
             <button type="button" onClick={() => onSelect(lead)} className="group w-full text-left">
-              <div className="truncate text-xs font-medium group-hover:text-primary">{lead.title}</div>
-              <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <div className="truncate text-[13px] font-medium group-hover:text-primary">{lead.title}</div>
+              <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                 <span className="truncate">{formatPhone(lead.phone) || "No phone"}</span>
                 <span className="shrink-0 text-violet-400">{formatDateTime(lead.nextCallbackAt)}</span>
               </div>
             </button>
-            <div className="mt-1.5 flex items-center gap-1">
+            <div className="mt-2 flex items-center gap-1">
               <Button variant="outline" size="xs" onClick={() => onSelect(lead)}>
                 <PhoneCall /> Call now
               </Button>

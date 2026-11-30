@@ -335,7 +335,7 @@ export function Dialer({
   return (
     <CardShell>
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           {position ? (
             <Badge variant="outline" className="tabular">
@@ -380,7 +380,7 @@ export function Dialer({
       )}
 
       {sessionPaused && (
-        <div className="border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs text-amber-300 sm:px-5">
+        <div className="border-b border-amber-500/20 bg-amber-500/[0.08] px-5 py-2.5 text-xs text-amber-300 sm:px-6">
           <span className="font-medium">Session paused</span>
           <span className="text-current/80"> · Resume to log dispositions. Notes and navigation still work.</span>
         </div>
@@ -389,7 +389,7 @@ export function Dialer({
       {flags?.reason && (
         <div
           className={cn(
-            "border-b px-4 py-2 text-xs sm:px-5",
+            "border-b px-5 py-2.5 text-xs sm:px-6",
             flags.dnc
               ? "border-red-500/20 bg-red-500/10 text-red-300"
               : "border-amber-500/20 bg-amber-500/10 text-amber-300",
@@ -400,15 +400,15 @@ export function Dialer({
         </div>
       )}
 
-      <div className="space-y-4 p-4 sm:p-5">
+      <div className="space-y-6 p-5 sm:p-6">
         {/* Identity */}
         <div>
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <h1 className="text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+              <h1 className="text-pretty text-[1.65rem] font-semibold leading-[1.15] tracking-tight sm:text-[2rem]">
                 {lead.title}
               </h1>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <Building2 className="h-3.5 w-3.5" />
                   {lead.categoryName || "Uncategorized"}
@@ -422,7 +422,7 @@ export function Dialer({
                 <ClaimedBadge claimed={lead.claimThisBusiness} />
               </div>
             </div>
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-col items-start gap-1.5 sm:items-end">
               <Badge
                 variant={openState?.open ? "success" : "secondary"}
                 className="px-2.5 py-1 text-xs"
@@ -439,8 +439,8 @@ export function Dialer({
         </div>
 
         {/* Phone */}
-        <div className="rounded-lg border border-primary/25 bg-primary/[0.06] p-3 sm:p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-xl border border-primary/25 bg-primary/[0.055] p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             {lead.phone && callTarget ? (
               <a
                 href={callTarget.href}
@@ -450,7 +450,7 @@ export function Dialer({
                   if (callTarget.copyNumber) void copyPhone();
                   onCallStarted(lead.phone, callTarget.label);
                 }}
-                className="group inline-flex max-w-full items-center gap-3 rounded-md text-[clamp(1.45rem,6.5vw,2.6rem)] font-semibold tracking-tight text-primary transition-colors hover:text-primary/80"
+                className="group inline-flex max-w-full items-center gap-3 rounded-md text-[clamp(1.4rem,6.2vw,2.4rem)] font-semibold tracking-tight text-primary transition-colors hover:text-primary/80"
                 title={describeCallTarget(callTarget)}
                 data-testid="lead-call-button"
               >
@@ -485,19 +485,18 @@ export function Dialer({
               )}
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-relaxed text-muted-foreground">
             <span className="font-mono">{lead.phone || "—"}</span>
             <span className="text-border">|</span>
             <span>
-              Click the number to call · {callTarget ? describeCallTarget(callTarget) : "no number"} · auto-dial is{" "}
-              {settings.dialerMode ? "on" : "off"}
+              {callTarget ? describeCallTarget(callTarget) : "No number on file"}
             </span>
           </div>
         </div>
 
         {/* Call tracking — the browser can't see inside Zoom, so this stands in for call events */}
         {call && call.endedAt === null && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.07] px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.07] px-4 py-3">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span className="relative flex h-2 w-2 shrink-0">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -519,7 +518,7 @@ export function Dialer({
         )}
 
         {call && call.endedAt !== null && (
-          <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/[0.06] px-3 py-2">
+          <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/[0.06] px-4 py-3.5">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <Check className="h-3.5 w-3.5 text-emerald-500" /> Call ended ·{" "}
@@ -531,77 +530,162 @@ export function Dialer({
                   : "Log an outcome to load the next lead"}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {(
                 ["no_answer", "voicemail", "interested", "not_interested", "callback"] as Disposition[]
               ).map((disposition) => (
                 <Button
                   key={disposition}
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   disabled={lead.status === "dnc" || sessionPaused}
                   onClick={() => runAction(disposition)}
                 >
                   {DISPOSITIONS[disposition]}
                 </Button>
               ))}
-              <Button variant="ghost" size="xs" onClick={onSkip} disabled={sessionPaused}>
+              <Button variant="ghost" size="sm" onClick={onSkip} disabled={sessionPaused}>
                 Skip <SkipForward />
               </Button>
             </div>
           </div>
         )}
 
-        {/* Details grid */}
-        <div className="grid gap-4 md:grid-cols-5">
-          <div className="space-y-3 md:col-span-3">
-            <div className="flex items-start gap-2 text-sm">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-              <div className="min-w-0">
-                <div className="leading-snug">{address || "No address on file"}</div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  {lead.neighborhood && <span>{lead.neighborhood}</span>}
-                  {lead.city && <span>{lead.city}, {lead.state}</span>}
-                  <a
-                    href={mapsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-primary hover:underline"
-                  >
-                    Open in Google Maps <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              </div>
+        {/* Log outcome — the core action, kept right under the call */}
+        <section className="rounded-xl border border-border/70 bg-muted/20 p-4 sm:p-5">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold">Log outcome</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {settings.dialerMode ? "The next lead dials as soon as you log this one." : "The next lead loads as soon as you log this one."}
+              </p>
             </div>
+            <div className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex">
+              <Kbd>1</Kbd>–<Kbd>6</Kbd> <span className="mx-1 text-border">·</span> <Kbd>9</Kbd> DNC
+            </div>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-              {lead.website ? (
+          <div className="mt-4">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <Label className="mb-0 flex items-center gap-1.5">
+                <StickyNote className="h-3.5 w-3.5" /> Notes
+              </Label>
+              <span className="text-[11px] text-muted-foreground">
+                {notesSaved ? (
+                  <span className="inline-flex items-center gap-1 text-emerald-500">
+                    <Check className="h-3 w-3" /> Saved
+                  </span>
+                ) : notesDirty ? (
+                  "Unsaved · saves on blur"
+                ) : (
+                  "Autosaves on blur"
+                )}
+              </span>
+            </div>
+            <Textarea
+              value={notes}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                setNotesDirty(true);
+              }}
+              onBlur={saveNotes}
+              placeholder="Gatekeeper name, best time to reach, objection notes…"
+              rows={2}
+              className="min-h-[68px] bg-background/70 text-sm"
+            />
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {DISPOSITION_UI.map(({ key, disposition, icon: Icon, className }) => (
+              <button
+                key={key}
+                type="button"
+                disabled={lead.status === "dnc" || sessionPaused}
+                onClick={() => runAction(disposition)}
+                className={cn(
+                  "group flex min-h-[52px] items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2.5 text-left text-xs font-medium leading-tight transition-colors disabled:pointer-events-none disabled:opacity-40",
+                  className,
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0 opacity-70 group-hover:opacity-100" />
+                  {DISPOSITIONS[disposition]}
+                </span>
+                <Kbd className="hidden border-border/60 bg-muted/60 sm:inline-flex">{key}</Kbd>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={onBack}>
+              <ArrowLeft /> Back <Kbd className="ml-1">←</Kbd>
+            </Button>
+            <Button variant="outline" size="sm" onClick={onSkip}>
+              Skip <SkipForward /> <Kbd className="ml-1">Space</Kbd>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => onSnooze(lead)}>
+              Snooze 1h
+            </Button>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onOpenShortcuts} className="text-muted-foreground">
+            <Keyboard /> Shortcuts <Kbd className="ml-1">?</Kbd>
+          </Button>
+        </div>
+
+        {/* Business details — secondary information, collapsed by default */}
+        <section className="space-y-4 border-t border-border/70 pt-5">
+          <h2 className="text-sm font-semibold">Business details</h2>
+
+          <div className="flex items-start gap-3 text-sm">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <div className="leading-relaxed">{address || "No address on file"}</div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+                {lead.neighborhood && <span>{lead.neighborhood}</span>}
+                {lead.city && <span>{lead.city}, {lead.state}</span>}
                 <a
-                  href={/^https?:\/\//i.test(lead.website) ? lead.website : `https://${lead.website}`}
+                  href={mapsUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex max-w-[260px] items-center gap-1.5 truncate text-muted-foreground hover:text-foreground hover:underline"
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
                 >
-                  <Globe className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{lead.website.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</span>
-                  <ExternalLink className="h-3 w-3 shrink-0" />
+                  Open in Google Maps <ExternalLink className="h-3 w-3" />
                 </a>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <Globe className="h-3.5 w-3.5" /> No website
-                </span>
-              )}
-              {lead.price && <span className="text-muted-foreground">Price: {lead.price}</span>}
+              </div>
             </div>
+          </div>
 
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+            {lead.website ? (
+              <a
+                href={/^https?:\/\//i.test(lead.website) ? lead.website : `https://${lead.website}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex max-w-[280px] items-center gap-1.5 truncate text-muted-foreground hover:text-foreground hover:underline"
+              >
+                <Globe className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{lead.website.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</span>
+                <ExternalLink className="h-3 w-3 shrink-0" />
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <Globe className="h-3.5 w-3.5" /> No website
+              </span>
+            )}
+            {lead.price && <span className="text-muted-foreground">Price: {lead.price}</span>}
+          </div>
+
+          <div className="grid items-start gap-3 sm:grid-cols-2">
             <Collapsible
               title={
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" /> Today · {today}
-                  <span className="text-[11px] text-foreground/80">{todayHours ?? "Not listed"}</span>
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5" /> Hours
+                  <span className="text-[11px] text-foreground/70">{today}: {todayHours ?? "Not listed"}</span>
                 </span>
               }
-              defaultOpen
             >
               <div className="divide-y divide-border/60">
                 {DAY_NAMES.map((day) => {
@@ -625,40 +709,47 @@ export function Dialer({
                 })}
               </div>
             </Collapsible>
-          </div>
 
-          {/* Reviews */}
-          <div className="space-y-2 md:col-span-2">
-            <div className="flex items-end justify-between">
-              <div>
-                <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Reviews</div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-semibold">{lead.totalScore?.toFixed(1) ?? "—"}</span>
-                  <RatingStars value={lead.totalScore} />
+            <Collapsible
+              title={
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <Star className="h-3.5 w-3.5" /> Reviews
+                  <span className="text-[11px] text-foreground/70">
+                    {lead.totalScore?.toFixed(1) ?? "—"} · {lead.reviewsCount?.toLocaleString() ?? 0} ratings
+                  </span>
+                </span>
+              }
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-baseline gap-2">
+                    <span className="text-2xl font-semibold">{lead.totalScore?.toFixed(1) ?? "—"}</span>
+                    <RatingStars value={lead.totalScore} />
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {lead.reviewsCount?.toLocaleString() ?? 0} reviews
+                  </span>
                 </div>
-                <div className="text-[11px] text-muted-foreground">
-                  {lead.reviewsCount?.toLocaleString() ?? 0} reviews
+                <div className="space-y-1.5">
+                  {distribution.map((row) => (
+                    <div key={row.star} className="flex items-center gap-2 text-[11px]">
+                      <span className="w-3 text-right tabular text-muted-foreground">{row.star}</span>
+                      <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-amber-400/80"
+                          style={{ width: `${row.width}%` }}
+                          title={`${row.count} reviews (${row.percent}%)`}
+                        />
+                      </div>
+                      <span className="w-9 text-right tabular text-muted-foreground">{row.count.toLocaleString()}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
-            <div className="space-y-1 pt-1">
-              {distribution.map((row) => (
-                <div key={row.star} className="flex items-center gap-2 text-[11px]">
-                  <span className="w-3 text-right tabular text-muted-foreground">{row.star}</span>
-                  <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-amber-400/80"
-                      style={{ width: `${row.width}%` }}
-                      title={`${row.count} reviews (${row.percent}%)`}
-                    />
-                  </div>
-                  <span className="w-9 text-right tabular text-muted-foreground">{row.count.toLocaleString()}</span>
-                </div>
-              ))}
-            </div>
+            </Collapsible>
           </div>
-        </div>
+        </section>
 
         {/* About */}
         {(lead.description || lead.ownerDescription) && (
@@ -669,11 +760,11 @@ export function Dialer({
               </span>
             }
           >
-            <div className="space-y-3">
+            <div className="space-y-4">
               {lead.description && <p className="leading-relaxed text-muted-foreground">{lead.description}</p>}
               {lead.ownerDescription && (
                 <div>
-                  <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  <div className="mb-1.5 text-[11px] font-medium text-muted-foreground">
                     From the owner
                   </div>
                   <p className="leading-relaxed text-muted-foreground">{lead.ownerDescription}</p>
@@ -682,88 +773,6 @@ export function Dialer({
             </div>
           </Collapsible>
         )}
-
-        {/* Notes */}
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <Label className="mb-0 flex items-center gap-1.5">
-              <StickyNote className="h-3 w-3" /> Notes
-            </Label>
-            <span className="h-4 text-[11px] text-muted-foreground">
-              {notesSaved ? (
-                <span className="inline-flex items-center gap-1 text-emerald-500">
-                  <Check className="h-3 w-3" /> Saved
-                </span>
-              ) : notesDirty ? (
-                "Unsaved · saves on blur"
-              ) : (
-                "Autosaves on blur"
-              )}
-            </span>
-          </div>
-          <Textarea
-            value={notes}
-            onChange={(event) => {
-              setNotes(event.target.value);
-              setNotesDirty(true);
-            }}
-            onBlur={saveNotes}
-            placeholder="Gatekeeper name, best time to reach, objection notes…"
-            rows={2}
-            className="min-h-[64px] text-sm"
-          />
-        </div>
-
-        {/* Dispositions */}
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Log outcome</div>
-            <div className="text-[11px] text-muted-foreground">
-              <Kbd>1</Kbd>–<Kbd>6</Kbd> · <Kbd>9</Kbd> shortcuts
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {DISPOSITION_UI.map(({ key, disposition, icon: Icon, className }) => (
-              <button
-                key={key}
-                type="button"
-                disabled={lead.status === "dnc" || sessionPaused}
-                onClick={() => runAction(disposition)}
-                className={cn(
-                  "group flex h-12 items-center justify-between gap-2 rounded-md border bg-background/40 px-3 text-left text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
-                  className,
-                )}
-              >
-                <span className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 shrink-0 opacity-70 group-hover:opacity-100" />
-                  {DISPOSITIONS[disposition]}
-                </span>
-                <Kbd className="border-border/60 bg-muted/60">{key}</Kbd>
-              </button>
-            ))}
-            <div className="hidden items-center justify-center rounded-md border border-dashed text-[11px] text-muted-foreground lg:flex">
-              Auto-advance after logging
-            </div>
-          </div>
-        </div>
-
-        {/* Footer controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onBack}>
-              <ArrowLeft /> Back <Kbd className="ml-1">←</Kbd>
-            </Button>
-            <Button variant="outline" size="sm" onClick={onSkip}>
-              Skip <SkipForward /> <Kbd className="ml-1">Space</Kbd>
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => onSnooze(lead)}>
-              Snooze 1h
-            </Button>
-          </div>
-          <Button variant="ghost" size="sm" onClick={onOpenShortcuts} className="text-muted-foreground">
-            <Keyboard /> Shortcuts <Kbd className="ml-1">?</Kbd>
-          </Button>
-        </div>
 
         {lead.history.length > 0 && (
           <Collapsible
@@ -896,7 +905,7 @@ export function Dialer({
 }
 
 function CardShell({ children }: { children: React.ReactNode }) {
-  return <div className="overflow-hidden rounded-lg border bg-card shadow-card">{children}</div>;
+  return <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card">{children}</div>;
 }
 
 function EmptyDialer({
@@ -922,16 +931,16 @@ function EmptyDialer({
 }) {
   if (!hasLeads) {
     return (
-      <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border bg-muted/50">
+      <div className="flex flex-col items-center justify-center px-6 py-20 text-center sm:py-24">
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-border/80 bg-muted/40">
           <Phone className="h-6 w-6 text-primary" />
         </div>
-        <h2 className="text-xl font-semibold">Start your first calling session</h2>
-        <p className="mt-2 max-w-md text-sm text-muted-foreground">
+        <h2 className="text-xl font-semibold tracking-tight">Start your first calling session</h2>
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
           Import a Google Maps CSV or XLSX export, or load sample leads to explore the dialer. Everything stays in this
           browser — nothing is uploaded.
         </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button onClick={onImport}>
             <ClipboardCopy /> Import leads
           </Button>
@@ -951,12 +960,12 @@ function EmptyDialer({
 
   if (activeFilteredCount === 0) {
     return (
-      <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border bg-muted/50">
+      <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-border/80 bg-muted/40">
           <SkipForward className="h-5 w-5 text-muted-foreground" />
         </div>
-        <h2 className="text-lg font-semibold">Queue is empty</h2>
-        <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold tracking-tight">Queue is empty</h2>
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
           No leads match the current filters. Widen the queue filters, include flagged leads, or rebuild the session
           after importing more data.
         </p>
@@ -976,12 +985,12 @@ function EmptyDialer({
   }
 
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10">
+    <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10">
         <Check className="h-5 w-5 text-emerald-500" />
       </div>
-      <h2 className="text-lg font-semibold">Queue complete</h2>
-      <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
+      <h2 className="text-lg font-semibold tracking-tight">Queue complete</h2>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
         You've reached the end of this session queue. Nice work. Start a new session with the current filters, or review
         your leads.
       </p>

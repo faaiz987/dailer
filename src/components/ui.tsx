@@ -21,7 +21,7 @@ import { cn } from "../lib/utils";
 /* ---------------------------------- Button --------------------------------- */
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0 select-none",
+  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -34,12 +34,12 @@ export const buttonVariants = cva(
         success: "bg-success text-success-foreground hover:bg-success/90",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
+        default: "h-10 px-4 py-2",
+        sm: "h-9 rounded-md px-3.5 text-[13px]",
         xs: "h-7 rounded px-2 text-xs [&_svg]:size-3.5",
-        lg: "h-11 rounded-md px-6 text-base",
-        icon: "h-9 w-9",
-        iconSm: "h-8 w-8",
+        lg: "h-12 rounded-lg px-7 text-base",
+        icon: "h-10 w-10",
+        iconSm: "h-9 w-9",
       },
     },
     defaultVariants: { variant: "default", size: "default" },
@@ -64,7 +64,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     <input
       ref={ref}
       className={cn(
-        "flex h-9 w-full rounded-md border border-input bg-background/50 px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded-md border border-input bg-background/60 px-3.5 py-1 text-sm transition-colors placeholder:text-muted-foreground/60 focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -78,7 +78,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
     <textarea
       ref={ref}
       className={cn(
-        "flex min-h-[72px] w-full resize-y rounded-md border border-input bg-background/50 px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-h-[76px] w-full resize-y rounded-md border border-input bg-background/60 px-3.5 py-2.5 text-sm leading-relaxed placeholder:text-muted-foreground/60 focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -93,14 +93,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
       <select
         ref={ref}
         className={cn(
-          "h-9 w-full appearance-none rounded-md border border-input bg-background/50 pl-3 pr-8 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50",
+          "h-10 w-full appearance-none rounded-md border border-input bg-background/60 pl-3.5 pr-9 text-sm focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50",
           className,
         )}
         {...props}
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
     </div>
   ),
 );
@@ -109,7 +109,7 @@ Select.displayName = "Select";
 export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn("mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-muted-foreground", className)}
+      className={cn("mb-1.5 block text-xs font-medium text-muted-foreground", className)}
       {...props}
     />
   );
@@ -118,7 +118,7 @@ export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElem
 /* ---------------------------------- Badge ---------------------------------- */
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 whitespace-nowrap",
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none",
   {
     variants: {
       variant: {
@@ -145,7 +145,7 @@ export function Badge({ className, variant, ...props }: BadgeProps) {
 /* ---------------------------------- Card ----------------------------------- */
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-lg border bg-card text-card-foreground shadow-card", className)} {...props} />;
+  return <div className={cn("rounded-xl border border-border/80 bg-card text-card-foreground shadow-card", className)} {...props} />;
 }
 
 /* ---------------------------------- Kbd ------------------------------------ */
@@ -218,12 +218,12 @@ export function Collapsible({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className={cn("rounded-md border border-border/70", className)}>
+    <div className={cn("rounded-lg border border-border/70 bg-background/40", className)}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <span className="flex items-center gap-2">
           {icon}
@@ -232,7 +232,7 @@ export function Collapsible({
         </span>
         <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
       </button>
-      {open && <div className="border-t border-border/70 px-3 py-3 text-sm">{children}</div>}
+      {open && <div className="border-t border-border/70 px-4 py-3.5 text-sm">{children}</div>}
     </div>
   );
 }
@@ -308,23 +308,23 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId.current}
         className={cn(
-          "dialog-content flex max-h-[92vh] w-full flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-2xl",
+          "dialog-content flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-popover text-popover-foreground shadow-2xl sm:max-h-[88vh]",
           widths[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-border/70 px-5 py-4 sm:px-6 sm:py-5">
           <div className="min-w-0">
-            <h2 id={titleId.current} className="text-base font-semibold">
+            <h2 id={titleId.current} className="text-lg font-semibold tracking-tight">
               {title}
             </h2>
-            {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
+            {description && <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{description}</p>}
           </div>
           <Button variant="ghost" size="iconSm" onClick={onClose} aria-label="Close dialog">
             <X />
           </Button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-muted/30 px-5 py-3">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 bg-muted/20 px-5 py-3.5 sm:px-6">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -385,7 +385,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              "pointer-events-auto rounded-md border bg-popover px-3.5 py-2.5 text-sm shadow-lg",
+              "pointer-events-auto rounded-xl border border-border/80 bg-popover px-4 py-3 text-sm shadow-lg",
               toast.tone === "success" && "border-emerald-500/40",
               toast.tone === "error" && "border-red-500/40",
             )}

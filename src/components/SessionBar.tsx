@@ -36,11 +36,11 @@ export function SessionBar({ session, stats, queueLength, completed, onStart, on
 
   if (!session) {
     return (
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed bg-card/60 px-4 py-3">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Coffee className="h-4 w-4" />
-          <span>
-            No session running. Build a queue above and hit start — positions and stats are tracked from that moment.
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border/80 bg-card/50 px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground">
+          <Coffee className="h-4 w-4 shrink-0" />
+          <span className="leading-relaxed">
+            No session yet. Queue settings above decide who gets called — stats start when you do.
           </span>
         </div>
         <Button size="sm" onClick={onStart} disabled={queueLength === 0}>
@@ -53,10 +53,10 @@ export function SessionBar({ session, stats, queueLength, completed, onStart, on
   const paused = !session.active && !completed;
 
   return (
-    <div className="mt-3 rounded-lg border bg-card px-3 py-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={completed ? "success" : paused ? "warning" : "default"} className="px-2 py-0.5">
+    <div className="rounded-xl border border-border/80 bg-card px-4 py-3.5 shadow-soft sm:px-5 sm:py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Badge variant={completed ? "success" : paused ? "warning" : "default"} className="px-2.5 py-1">
             <span
               className={cn(
                 "h-1.5 w-1.5 rounded-full",
@@ -65,13 +65,15 @@ export function SessionBar({ session, stats, queueLength, completed, onStart, on
             />
             {completed ? "Session complete" : paused ? "Paused" : "Session live"}
           </Badge>
-          <span className="text-[11px] text-muted-foreground tabular">
-            <Clock className="mr-1 inline h-3 w-3" />
-            {formatDuration(elapsed)} elapsed · {queueLength} in queue
+          <span className="text-xs text-muted-foreground tabular">
+            <Clock className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />
+            {formatDuration(elapsed)} elapsed
+            <span className="mx-1.5 text-border">·</span>
+            {queueLength} in queue
           </span>
           {completed && (
-            <span className="text-[11px] text-muted-foreground">
-              <Sparkles className="mr-1 inline h-3 w-3 text-amber-400" /> Queue finished
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" /> Queue finished
             </span>
           )}
         </div>
@@ -87,7 +89,7 @@ export function SessionBar({ session, stats, queueLength, completed, onStart, on
         </div>
       </div>
 
-      <div className="mt-2.5 grid grid-cols-3 gap-x-2 gap-y-2 border-t pt-2.5 sm:grid-cols-6">
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border/70 pt-4 sm:grid-cols-3 lg:grid-cols-6">
         <Metric icon={Target} label="Calls" value={stats.calls} />
         <Metric icon={Users} label="Connects" value={stats.connects} />
         <Metric icon={ThumbsUp} label="Interested" value={stats.interested} tone="success" />
@@ -118,10 +120,10 @@ function Metric({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <Icon
+    <div className="flex items-center gap-2.5">
+      <span
         className={cn(
-          "hidden h-3.5 w-3.5 shrink-0 sm:block",
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted/60",
           tone === "success"
             ? "text-emerald-500"
             : tone === "violet"
@@ -130,10 +132,12 @@ function Metric({
                 ? "text-red-400"
                 : "text-muted-foreground",
         )}
-      />
+      >
+        <Icon className="h-4 w-4" />
+      </span>
       <div className="min-w-0">
-        <div className={cn("text-sm font-semibold leading-none tabular", mono && "text-xs")}>{value}</div>
-        <div className="mt-1 truncate text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+        <div className={cn("text-base font-semibold leading-none tabular", mono && "text-sm")}>{value}</div>
+        <div className="mt-1 truncate text-[11px] text-muted-foreground">{label}</div>
       </div>
     </div>
   );
