@@ -24,15 +24,18 @@ import { SessionBar } from "./components/SessionBar";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { DueCallbacksCard, SideRail } from "./components/SideRail";
+import { SourceFiles } from "./components/SourceFiles";
 import { Button, Kbd, useToast } from "./components/ui";
 import {
   loadImportHeaders,
+  loadImports,
   loadLeads,
   loadSession,
   loadSettings,
   putLead,
   putLeads,
   saveImportHeaders,
+  saveImports,
   saveSession,
   saveSettings,
   wipeAll,
@@ -56,6 +59,7 @@ import type {
   AppSettings,
   Disposition,
   HistoryEntry,
+  ImportRecord,
   ImportSummary,
   Lead,
   QueueConfig,
@@ -102,6 +106,7 @@ export default function App() {
   const leadsRef = useRef<Lead[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [importHeaders, setImportHeaders] = useState<string[]>([]);
+  const [imports, setImports] = useState<ImportRecord[]>([]);
   const [queueConfig, setQueueConfig] = useState<QueueConfig>(DEFAULT_QUEUE);
   const [session, setSessionState] = useState<SessionState | null>(null);
   const sessionRef = useRef<SessionState | null>(null);
@@ -126,15 +131,17 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const [storedLeads, storedSettings, headers, storedSession] = await Promise.all([
+        const [storedLeads, storedSettings, headers, storedSession, storedImports] = await Promise.all([
           loadLeads(),
           loadSettings(),
           loadImportHeaders(),
           loadSession(),
+          loadImports(),
         ]);
         if (cancelled) return;
         leadsRef.current = storedLeads;
         setLeads(storedLeads);
+        setImports(storedImports);
         setSettings({ ...DEFAULT_SETTINGS, ...(storedSettings ?? {}) });
         const fullHeaders = mergeHeaderNames(headers, ...storedLeads.map((lead) => Object.keys(lead.raw)));
         setImportHeaders(fullHeaders);
@@ -577,6 +584,23 @@ export default function App() {
     const mergedHeaders = mergeHeaderNames(importHeaders, headers);
     setImportHeaders(mergedHeaders);
     await saveImportHeaders(mergedHeaders);
+
+    const record: ImportRecord = {
+      id: uid(),
+      fileName: summary.fileName,
+      at: summary.at,
+      totalRows: summary.totalRows,
+      imported: summary.imported,
+      withPhone: summary.withPhone,
+      noPhone: summary.noPhone,
+      duplicates: summary.duplicates,
+    };
+    setImports((prev) => {
+      const next = [record, ...prev].slice(0, 25);
+      void saveImports(next);
+      return next;
+    });
+
     push(
       `${summary.imported.toLocaleString()} lead${summary.imported === 1 ? "" : "s"} imported${
         summary.duplicates ? ` · ${summary.duplicates} duplicate${summary.duplicates === 1 ? "" : "s"} skipped` : ""
@@ -620,6 +644,7 @@ export default function App() {
       setCurrentId(null);
       setQueueFinished(false);
       setImportHeaders([]);
+      setImports([]);
       setQueueConfig(DEFAULT_QUEUE);
       setSettings((prev) => ({ ...DEFAULT_SETTINGS, theme: prev.theme }));
       setSettingsOpen(false);
@@ -875,6 +900,9 @@ export default function App() {
         <div key={view} className="animate-view">
         {view === "dialer" && (
           <div className="space-y-4 sm:space-y-5">
+            {(leads.length > 0 || imports.length > 0) && (
+              <SourceFiles imports={imports} leadCount={leads.length} onImport={() => setImportOpen(true)} />
+            )}
             {leads.length > 0 && (
               <QueueBuilder
                 config={queueConfig}

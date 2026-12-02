@@ -149,6 +149,18 @@ export interface ImportSummary {
   at: string;
 }
 
+/** One spreadsheet import, kept so the workspace can show its source files. */
+export interface ImportRecord {
+  id: string;
+  fileName: string;
+  at: string;
+  totalRows: number;
+  imported: number;
+  withPhone: number;
+  noPhone: number;
+  duplicates: number;
+}
+
 export interface SessionState {
   active: boolean;
   queue: string[];
