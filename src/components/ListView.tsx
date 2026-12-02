@@ -1,11 +1,13 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Search, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Globe, Search, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDateTime, formatPhone } from "../lib/format";
 import { flagsFor, statusLabel } from "../lib/queue";
-import type { Lead } from "../lib/types";
+import type { Lead, WebsiteAudit } from "../lib/types";
 import { cn } from "../lib/utils";
+import { websiteDomain, websiteKind } from "../lib/website";
 import { StatusBadge } from "./status";
-import { Badge, Input, Kbd, Select } from "./ui";
+import { Badge, Button, Dialog, Input, Kbd, Select } from "./ui";
+import { WebsiteAnalysis, WebsiteStatusBadge } from "./WebsiteAnalysis";
 
 function flagBadge(flags: ReturnType<typeof flagsFor>): string | null {
   if (flags.dnc) return "DNC";
@@ -25,6 +27,9 @@ const MOBILE_LIMIT = 150;
 interface ListViewProps {
   leads: Lead[];
   onSelect: (lead: Lead) => void;
+  audits: Record<string, WebsiteAudit>;
+  analyzingId: string | null;
+  onAnalyze: (lead: Lead) => void;
 }
 
 const STATUS_OPTIONS = [
@@ -38,13 +43,14 @@ const STATUS_OPTIONS = [
   { value: "dnc", label: "Do not call" },
 ];
 
-export function ListView({ leads, onSelect }: ListViewProps) {
+export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: ListViewProps) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("rank");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(560);
+  const [analysisLead, setAnalysisLead] = useState<Lead | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -219,6 +225,14 @@ export function ListView({ leads, onSelect }: ListViewProps) {
                         {formatDateTime(lead.lastCalledAt)}
                       </>
                     )}
+                    <span className="text-border">·</span>
+                    {websiteKind(lead) === "none" ? (
+                      <span className="text-amber-500/90">No website</span>
+                    ) : audits[lead.placeId]?.score != null ? (
+                      <span>Site {audits[lead.placeId].score}</span>
+                    ) : (
+                      <span className="text-muted-foreground/70">Site not checked</span>
+                    )}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-2">
@@ -242,7 +256,7 @@ export function ListView({ leads, onSelect }: ListViewProps) {
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
         className="hidden max-h-[calc(100vh-300px)] min-h-[420px] overflow-auto md:block"
       >
-        <div className="sticky top-0 z-10 min-w-[1120px] border-b border-border/70 bg-card/95 backdrop-blur">
+        <div className="sticky top-0 z-10 min-w-[1220px] border-b border-border/70 bg-card/95 backdrop-blur">
           <div className="grid-table h-[44px] items-center px-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             <SortHeader label="Business" active={sortKey === "title"} onClick={() => sortBy("title")} icon={sortIcon("title")} />
             <SortHeader label="Category" active={sortKey === "category"} onClick={() => sortBy("category")} icon={sortIcon("category")} />
@@ -250,6 +264,7 @@ export function ListView({ leads, onSelect }: ListViewProps) {
             <SortHeader label="Rating" active={sortKey === "rating"} onClick={() => sortBy("rating")} icon={sortIcon("rating")} />
             <SortHeader label="Reviews" active={sortKey === "reviews"} onClick={() => sortBy("reviews")} icon={sortIcon("reviews")} />
             <SortHeader label="Claimed" active={sortKey === "claimed"} onClick={() => sortBy("claimed")} icon={sortIcon("claimed")} />
+            <span>Website</span>
             <SortHeader label="Status" active={sortKey === "status"} onClick={() => sortBy("status")} icon={sortIcon("status")} />
             <SortHeader label="Tries" active={sortKey === "attempts"} onClick={() => sortBy("attempts")} icon={sortIcon("attempts")} />
             <SortHeader label="Last called" active={sortKey === "lastCalled"} onClick={() => sortBy("lastCalled")} icon={sortIcon("lastCalled")} />
@@ -263,7 +278,7 @@ export function ListView({ leads, onSelect }: ListViewProps) {
             <div className="mt-1 text-xs text-muted-foreground">Try a different search or status filter.</div>
           </div>
         ) : (
-          <div className="relative min-w-[1120px]" style={{ height: totalHeight }}>
+          <div className="relative min-w-[1220px]" style={{ height: totalHeight }}>
             <div style={{ transform: `translateY(${start * ROW_HEIGHT}px)` }}>
               {visible.map((lead) => {
                 const flags = flagsFor(lead);
@@ -313,6 +328,38 @@ export function ListView({ leads, onSelect }: ListViewProps) {
                       </span>
                     </div>
                     <div>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setAnalysisLead(lead);
+                        }}
+                        onKeyDown={(event) => event.stopPropagation()}
+                        title={
+                          lead.website
+                            ? `${websiteDomain(lead.website)} — view website analysis`
+                            : "No website — view website-development suggestions"
+                        }
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors hover:border-primary/50 hover:text-foreground",
+                          websiteKind(lead) === "none"
+                            ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            : audits[lead.placeId]?.score != null
+                              ? "border-border/70 bg-background/40 text-muted-foreground"
+                              : "border-border/70 bg-background/40 text-muted-foreground/80",
+                        )}
+                      >
+                        <Globe className="h-3 w-3" />
+                        {websiteKind(lead) === "none"
+                          ? "No site"
+                          : websiteKind(lead) === "social"
+                            ? "Social"
+                            : audits[lead.placeId]?.score != null
+                              ? audits[lead.placeId].score
+                              : "Analyze"}
+                      </button>
+                    </div>
+                    <div>
                       <StatusBadge status={lead.status} />
                     </div>
                     <div className="tabular text-muted-foreground">{lead.attempts || "—"}</div>
@@ -337,6 +384,37 @@ export function ListView({ leads, onSelect }: ListViewProps) {
           scroll
         </span>
       </div>
+
+      {analysisLead && (
+        <Dialog
+          open
+          onClose={() => setAnalysisLead(null)}
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              Website analysis
+              <WebsiteStatusBadge lead={analysisLead} audit={audits[analysisLead.placeId] ?? null} />
+            </span>
+          }
+          description={
+            analysisLead.website
+              ? `${analysisLead.title} · ${websiteDomain(analysisLead.website)}`
+              : `${analysisLead.title} · no website on file`
+          }
+          size="lg"
+          footer={
+            <Button variant="outline" onClick={() => setAnalysisLead(null)}>
+              Close
+            </Button>
+          }
+        >
+          <WebsiteAnalysis
+            lead={analysisLead}
+            audit={audits[analysisLead.placeId] ?? null}
+            analyzing={analyzingId === analysisLead.placeId}
+            onAnalyze={() => onAnalyze(analysisLead)}
+          />
+        </Dialog>
+      )}
     </div>
   );
 }

@@ -149,6 +149,44 @@ export interface ImportSummary {
   at: string;
 }
 
+/* ---------------------------- Website analysis ---------------------------- */
+
+export type WebsiteStatus = "none" | "social" | "site" | "error";
+export type Severity = "high" | "medium" | "low";
+
+export interface WebsiteIssue {
+  id: string;
+  severity: Severity;
+  title: string;
+  detail: string;
+}
+
+export interface WebsiteRecommendation {
+  id: string;
+  /** Service we could sell, e.g. "Online booking". */
+  service: string;
+  title: string;
+  detail: string;
+  priority: Severity;
+}
+
+export interface WebsiteAudit {
+  placeId: string;
+  url: string;
+  domain: string;
+  status: WebsiteStatus;
+  checkedAt: string;
+  /** 0–100 online-presence score, null when there is no site to score. */
+  score: number | null;
+  scores: { mobile: number; conversion: number; content: number; trust: number } | null;
+  pageTitle: string;
+  pageDescription: string;
+  facts: string[];
+  issues: WebsiteIssue[];
+  recommendations: WebsiteRecommendation[];
+  error?: string;
+}
+
 /** One spreadsheet import, kept so the workspace can show its source files. */
 export interface ImportRecord {
   id: string;

@@ -1,5 +1,5 @@
 import { openDB, type IDBPDatabase } from "idb";
-import type { AppSettings, ImportRecord, Lead, SessionState } from "./types";
+import type { AppSettings, ImportRecord, Lead, SessionState, WebsiteAudit } from "./types";
 
 const DB_NAME = "lead-dialer";
 const DB_VERSION = 1;
@@ -91,6 +91,14 @@ export async function loadImports(): Promise<ImportRecord[]> {
 
 export async function saveImports(imports: ImportRecord[]): Promise<void> {
   await setKV("imports", imports);
+}
+
+export async function loadWebsiteAudits(): Promise<Record<string, WebsiteAudit>> {
+  return (await getKV<Record<string, WebsiteAudit>>("websiteAudits")) ?? {};
+}
+
+export async function saveWebsiteAudits(audits: Record<string, WebsiteAudit>): Promise<void> {
+  await setKV("websiteAudits", audits);
 }
 
 export async function wipeAll(): Promise<void> {

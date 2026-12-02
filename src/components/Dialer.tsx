@@ -31,10 +31,11 @@ import {
   todayInChicago,
 } from "../lib/format";
 import { flagsFor } from "../lib/queue";
-import type { AppSettings, Disposition, HistoryEntry, Lead } from "../lib/types";
+import type { AppSettings, Disposition, HistoryEntry, Lead, WebsiteAudit } from "../lib/types";
 import { DAY_NAMES, DISPOSITIONS, DISPOSITION_KEYS } from "../lib/types";
 import { cn } from "../lib/utils";
 import { ClaimedBadge, StatusBadge } from "./status";
+import { WebsiteAnalysis, WebsiteStatusBadge } from "./WebsiteAnalysis";
 import { Badge, Button, Collapsible, Dialog, Input, Kbd, Label, RatingStars, Switch, Textarea, useToast } from "./ui";
 
 interface DialerProps {
@@ -48,6 +49,10 @@ interface DialerProps {
   settings: AppSettings;
   /** Call being tracked for this lead, once its number was handed off. */
   call: CallSession | null;
+  /** Cached live website audit for this lead, if one was run. */
+  websiteAudit: WebsiteAudit | null;
+  analyzingWebsite: boolean;
+  onAnalyzeWebsite: () => void;
   onCallStarted: (phone: string, label: string) => void;
   onCallEnded: () => void;
   onDispose: (lead: Lead, disposition: Disposition, opts?: { callbackAt?: string; note?: string }) => void;
@@ -169,6 +174,9 @@ export function Dialer({
   onWebhookCall,
   onOpenDialpad,
   onFocusSearch,
+  websiteAudit,
+  analyzingWebsite,
+  onAnalyzeWebsite,
 }: DialerProps) {
   const { push } = useToast();
   const now = useNow();
@@ -634,6 +642,24 @@ export function Dialer({
             <Keyboard /> Shortcuts <Kbd className="ml-1">?</Kbd>
           </Button>
         </div>
+
+        {/* Website analysis — online presence and outreach angles */}
+        <Collapsible
+          className="rounded-2xl border-border/60 bg-card/50"
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              <Globe className="h-3.5 w-3.5" /> Website analysis
+              <WebsiteStatusBadge lead={lead} audit={websiteAudit} />
+            </span>
+          }
+        >
+          <WebsiteAnalysis
+            lead={lead}
+            audit={websiteAudit}
+            analyzing={analyzingWebsite}
+            onAnalyze={onAnalyzeWebsite}
+          />
+        </Collapsible>
 
         {/* Business details — secondary information, collapsed by default */}
         <section className="space-y-4 border-t border-border/70 pt-5">

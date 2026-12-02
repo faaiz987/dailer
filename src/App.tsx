@@ -32,12 +32,14 @@ import {
   loadLeads,
   loadSession,
   loadSettings,
+  loadWebsiteAudits,
   putLead,
   putLeads,
   saveImportHeaders,
   saveImports,
   saveSession,
   saveSettings,
+  saveWebsiteAudits,
   wipeAll,
 } from "./lib/db";
 import { buildCallTarget, type CallTarget } from "./lib/call";
@@ -55,6 +57,7 @@ import { formatPhone } from "./lib/format";
 import { buildLeads, parseFile } from "./lib/parse";
 import { buildQueue, categoriesOf, isDueCallback, isSnoozed, sessionStats } from "./lib/queue";
 import { createSampleCsv } from "./lib/sample";
+import { analyzeWebsite } from "./lib/website";
 import type {
   AppSettings,
   Disposition,
@@ -64,6 +67,7 @@ import type {
   Lead,
   QueueConfig,
   SessionState,
+  WebsiteAudit,
 } from "./lib/types";
 import { DEFAULT_QUEUE, DEFAULT_SETTINGS, DISPOSITIONS } from "./lib/types";
 import { uid } from "./lib/utils";
@@ -107,6 +111,8 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [importHeaders, setImportHeaders] = useState<string[]>([]);
   const [imports, setImports] = useState<ImportRecord[]>([]);
+  const [audits, setAudits] = useState<Record<string, WebsiteAudit>>({});
+  const [analyzingId, setAnalyzingId] = useState<string | null>(null);
   const [queueConfig, setQueueConfig] = useState<QueueConfig>(DEFAULT_QUEUE);
   const [session, setSessionState] = useState<SessionState | null>(null);
   const sessionRef = useRef<SessionState | null>(null);
@@ -131,17 +137,19 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const [storedLeads, storedSettings, headers, storedSession, storedImports] = await Promise.all([
+        const [storedLeads, storedSettings, headers, storedSession, storedImports, storedAudits] = await Promise.all([
           loadLeads(),
           loadSettings(),
           loadImportHeaders(),
           loadSession(),
           loadImports(),
+          loadWebsiteAudits(),
         ]);
         if (cancelled) return;
         leadsRef.current = storedLeads;
         setLeads(storedLeads);
         setImports(storedImports);
+        setAudits(storedAudits);
         setSettings({ ...DEFAULT_SETTINGS, ...(storedSettings ?? {}) });
         const fullHeaders = mergeHeaderNames(headers, ...storedLeads.map((lead) => Object.keys(lead.raw)));
         setImportHeaders(fullHeaders);
@@ -635,6 +643,30 @@ export default function App() {
     }
   };
 
+  /* ---------------------------- Website analysis --------------------------- */
+
+  const analyzeLead = async (lead: Lead) => {
+    if (analyzingId) return;
+    setAnalyzingId(lead.placeId);
+    try {
+      const audit = await analyzeWebsite(lead);
+      setAudits((prev) => {
+        const next = { ...prev, [lead.placeId]: audit };
+        void saveWebsiteAudits(next);
+        return next;
+      });
+      if (audit.status === "error") {
+        push(audit.error ?? "Could not read that website", "error");
+      } else if (audit.status === "none") {
+        push("No website — website pitch is ready", "info");
+      } else {
+        push(`Website analysis ready · ${audit.score}/100`, "success");
+      }
+    } finally {
+      setAnalyzingId(null);
+    }
+  };
+
   const clearAllData = async () => {
     try {
       await wipeAll();
@@ -645,6 +677,7 @@ export default function App() {
       setQueueFinished(false);
       setImportHeaders([]);
       setImports([]);
+      setAudits({});
       setQueueConfig(DEFAULT_QUEUE);
       setSettings((prev) => ({ ...DEFAULT_SETTINGS, theme: prev.theme }));
       setSettingsOpen(false);
@@ -966,6 +999,11 @@ export default function App() {
                 onWebhookCall={callWebhook}
                 onOpenDialpad={openDialpad}
                 onFocusSearch={focusSearch}
+                websiteAudit={currentLead ? audits[currentLead.placeId] ?? null : null}
+                analyzingWebsite={!!currentLead && analyzingId === currentLead.placeId}
+                onAnalyzeWebsite={() => {
+                  if (currentLead) void analyzeLead(currentLead);
+                }}
               />
               {leads.length > 0 && (
                 <SideRail
@@ -1030,7 +1068,13 @@ export default function App() {
                 </div>
               </div>
             ) : (
-              <ListView leads={leads} onSelect={selectLead} />
+              <ListView
+                leads={leads}
+                onSelect={selectLead}
+                audits={audits}
+                analyzingId={analyzingId}
+                onAnalyze={(lead) => void analyzeLead(lead)}
+              />
             )}
           </div>
         )}
