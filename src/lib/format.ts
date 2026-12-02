@@ -3,65 +3,73 @@ import type { Lead } from "./types";
 
 export const TIMEZONE = "America/Chicago";
 
+/** Leading label such as "Phone:", "Tel." or "Mobile number:" in front of a value. */
+const PHONE_LABEL = /^(?:phone|telephone|tel|mobile|cell|call|whatsapp)\s*(?:number|no\.?)?\s*[:.\-–]?\s*/i;
+/** Trailing extension such as "ext. 12", "x12" or "#12". */
+const PHONE_EXTENSION = /\s*(?:,|;)?\s*(?:ext\.?|extension|x|#)\s*\d{1,6}\s*$/i;
+
+/**
+ * Parse one raw phone cell. Handles labels, extensions, `tel:` prefixes,
+ * dots/slashes, `00` international prefixes and bare 10/11 digit numbers.
+ */
+function parsePhoneCandidate(value: string, country: CountryCode): string | null {
+  let text = (value ?? "").trim();
+  if (!text) return null;
+  if (/^(?:n\/?a|none|null|nil|unknown|not available|-|—)$/i.test(text)) return null;
+  text = text.replace(PHONE_LABEL, "").replace(/^(?:tel|callto|sip)\s*:/i, "").trim();
+  text = text.replace(PHONE_EXTENSION, "").trim();
+
+  let digits = text.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.length < 7 || digits.length > 15) return null;
+
+  const international = /^\s*\+/.test(text) || digits.startsWith("00");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+
+  const attempt = (input: string): string | null => {
+    try {
+      const parsed = parsePhoneNumberFromString(input, country);
+      if (parsed && parsed.isPossible()) return parsed.number;
+    } catch {
+      /* fall through */
+    }
+    return null;
+  };
+
+  if (international) {
+    const parsed = attempt(`+${digits}`);
+    if (parsed) return parsed;
+  }
+  const parsed = attempt(digits);
+  if (parsed) return parsed;
+
+  // Conservative fallback for plain domestic numbers libphonenumber rejects.
+  if (country === "US" || country === "CA") {
+    if (digits.length === 10 && /^[2-9]/.test(digits)) return `+1${digits}`;
+    if (digits.length === 11 && digits.startsWith("1") && /^[2-9]/.test(digits[1] ?? "")) return `+${digits}`;
+  }
+  return null;
+}
+
 export function normalizePhone(
   phoneUnformatted: string,
   phoneFormatted: string,
   countryCode: string,
 ): string {
   const country = (countryCode || "US").trim().toUpperCase() as CountryCode;
-  const candidates = [phoneUnformatted, phoneFormatted].map((v) => (v ?? "").trim()).filter(Boolean);
+  const candidates = [phoneUnformatted, phoneFormatted]
+    .map((value) => (value ?? "").trim())
+    .filter(Boolean);
 
+  const seen = new Set<string>();
   for (const candidate of candidates) {
-    // Keep a leading + if present, otherwise strip formatting.
-    const cleaned = candidate.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
-    if (!cleaned) continue;
-    try {
-      const parsed = parsePhoneNumberFromString(cleaned, country);
-      if (parsed && parsed.isPossible()) return parsed.number;
-    } catch {
-      /* fall through */
-    }
+    if (seen.has(candidate)) continue;
+    seen.add(candidate);
+    const parsed = parsePhoneCandidate(candidate, country);
+    if (parsed) return parsed;
   }
-
-  const digits = candidates[0]?.replace(/\D/g, "") ?? "";
-  if (!digits) return "";
-  if (digits.startsWith("00")) return `+${digits.slice(2)}`;
-  if (candidates[0]?.trim().startsWith("+")) return `+${digits}`;
-  const callingCode = COUNTRY_CALLING_CODE[country] ?? "1";
-  if (country === "US" || country === "CA") {
-    if (digits.length === 10) return `+1${digits}`;
-    if (digits.length === 11 && digits.startsWith("1")) return `+${digits}`;
-  }
-  return `+${callingCode}${digits.replace(/^0+/, "")}`;
+  return "";
 }
-
-const COUNTRY_CALLING_CODE: Record<string, string> = {
-  US: "1",
-  CA: "1",
-  GB: "44",
-  AU: "61",
-  NZ: "64",
-  IE: "353",
-  DE: "49",
-  FR: "33",
-  ES: "34",
-  IT: "39",
-  NL: "31",
-  SE: "46",
-  NO: "47",
-  DK: "45",
-  CH: "41",
-  AT: "43",
-  BE: "32",
-  PT: "351",
-  BR: "55",
-  MX: "52",
-  IN: "91",
-  JP: "81",
-  SG: "65",
-  ZA: "27",
-  AE: "971",
-};
 
 export function formatPhone(phone: string): string {
   if (!phone) return "";
@@ -71,6 +79,12 @@ export function formatPhone(phone: string): string {
   }
   if (digits.length === 10) {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  }
+  try {
+    const parsed = parsePhoneNumberFromString(phone);
+    if (parsed) return parsed.formatInternational();
+  } catch {
+    /* fall through */
   }
   return phone;
 }

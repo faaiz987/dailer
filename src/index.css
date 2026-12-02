@@ -4,56 +4,56 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 8%;
+    --background: 36 33% 98%;
+    --foreground: 215 20% 17%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 8%;
+    --card-foreground: 215 20% 17%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 8%;
-    --primary: 160 84% 28%;
+    --popover-foreground: 215 20% 17%;
+    --primary: 170 38% 32%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 240 6% 12%;
-    --muted: 240 5% 96.5%;
-    --muted-foreground: 240 4% 46%;
-    --accent: 240 5% 95%;
-    --accent-foreground: 240 6% 12%;
-    --destructive: 0 72% 45%;
+    --secondary: 34 22% 95%;
+    --secondary-foreground: 215 16% 22%;
+    --muted: 34 20% 96%;
+    --muted-foreground: 215 10% 46%;
+    --accent: 168 24% 93.5%;
+    --accent-foreground: 215 16% 22%;
+    --destructive: 0 58% 50%;
     --destructive-foreground: 0 0% 100%;
-    --success: 160 84% 28%;
+    --success: 168 38% 32%;
     --success-foreground: 0 0% 100%;
-    --warning: 35 92% 42%;
+    --warning: 32 74% 44%;
     --warning-foreground: 0 0% 100%;
-    --border: 240 6% 90%;
-    --input: 240 6% 86%;
-    --ring: 160 84% 33%;
-    --radius: 0.75rem;
+    --border: 34 16% 89.5%;
+    --input: 34 14% 86%;
+    --ring: 170 40% 42%;
+    --radius: 0.875rem;
   }
 
   .dark {
-    --background: 240 8% 6%;
-    --foreground: 0 0% 96%;
-    --card: 240 7% 8.5%;
-    --card-foreground: 0 0% 96%;
-    --popover: 240 7% 9.5%;
-    --popover-foreground: 0 0% 96%;
-    --primary: 158 70% 45%;
-    --primary-foreground: 160 90% 5%;
-    --secondary: 240 4% 14%;
-    --secondary-foreground: 0 0% 94%;
-    --muted: 240 4% 12.5%;
-    --muted-foreground: 240 5% 64%;
-    --accent: 240 4% 16%;
-    --accent-foreground: 0 0% 96%;
-    --destructive: 0 63% 50%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 158 70% 45%;
-    --success-foreground: 160 90% 5%;
-    --warning: 38 92% 52%;
-    --warning-foreground: 30 90% 8%;
-    --border: 240 5% 17%;
-    --input: 240 5% 22%;
-    --ring: 158 70% 45%;
+    --background: 204 15% 9.5%;
+    --foreground: 210 14% 94%;
+    --card: 204 13% 12%;
+    --card-foreground: 210 14% 94%;
+    --popover: 204 13% 13%;
+    --popover-foreground: 210 14% 95%;
+    --primary: 166 44% 58%;
+    --primary-foreground: 204 40% 8%;
+    --secondary: 204 9% 17%;
+    --secondary-foreground: 210 12% 92%;
+    --muted: 204 9% 15.5%;
+    --muted-foreground: 207 9% 66%;
+    --accent: 204 10% 19%;
+    --accent-foreground: 210 12% 96%;
+    --destructive: 0 50% 57%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 166 44% 56%;
+    --success-foreground: 204 40% 8%;
+    --warning: 36 72% 60%;
+    --warning-foreground: 30 40% 10%;
+    --border: 204 9% 20%;
+    --input: 204 9% 25%;
+    --ring: 166 44% 54%;
   }
 
   * {
@@ -62,6 +62,7 @@
 
   html {
     color-scheme: light;
+    scroll-behavior: smooth;
   }
 
   html.dark {
@@ -72,26 +73,51 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Gentle, consistent motion for everything the user can touch. */
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  summary,
+  [role="button"] {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.3);
+    background: hsl(var(--primary) / 0.28);
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
     background: hsl(var(--border));
-    border-radius: 8px;
-    border: 3px solid hsl(var(--background));
+    border-radius: 999px;
+    border: 2px solid hsl(var(--background));
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.45);
+    background: hsl(var(--muted-foreground) / 0.4);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -109,11 +135,49 @@
     grid-template-columns: minmax(220px, 2.4fr) minmax(130px, 1.3fr) 132px 82px 86px 88px 128px 74px 142px;
   }
 
+  /* Soft wash behind the workspace; keeps large empty areas from feeling flat. */
+  .ambient-bg {
+    background:
+      radial-gradient(46rem 32rem at 6% -10%, hsl(var(--primary) / 0.1), transparent 62%),
+      radial-gradient(42rem 30rem at 100% -6%, hsl(var(--ring) / 0.07), transparent 58%),
+      radial-gradient(38rem 26rem at 50% 108%, hsl(var(--primary) / 0.045), transparent 62%);
+  }
+
+  .animate-view {
+    animation: view-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-rise {
+    animation: rise-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
   .dialog-overlay {
-    animation: overlay-in 140ms ease-out;
+    animation: overlay-in 160ms ease-out;
   }
   .dialog-content {
-    animation: content-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: content-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes view-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.995);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   }
 
   @keyframes overlay-in {
@@ -127,7 +191,7 @@
   @keyframes content-in {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.985);
+      transform: translateY(10px) scale(0.985);
     }
     to {
       opacity: 1;

@@ -439,7 +439,7 @@ export function Dialer({
         </div>
 
         {/* Phone */}
-        <div className="rounded-xl border border-primary/25 bg-primary/[0.055] p-4 sm:p-5">
+        <div className="rounded-2xl border border-primary/20 bg-primary/[0.05] p-4 transition-colors duration-300 hover:border-primary/30 hover:bg-primary/[0.07] sm:p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             {lead.phone && callTarget ? (
               <a

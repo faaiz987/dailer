@@ -178,8 +178,9 @@ export function ImportDialog({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Stat label="Will import" value={preview.summary.imported} tone="success" />
+            <Stat label="With phone" value={preview.summary.withPhone} tone="success" />
             <Stat label="Duplicates" value={preview.summary.duplicates} tone="muted" />
             <Stat label="No phone (skipped)" value={preview.summary.noPhone} tone="warning" />
             <Stat label="Permanently closed" value={preview.summary.permanentlyClosed} tone="muted" />
@@ -290,9 +291,11 @@ export function ImportDialog({
           <div className="rounded-lg bg-muted/30 p-4">
             <div className="text-[13px] font-medium">Expected columns</div>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              Headers are matched exactly, case-insensitively. The scraper columns for business identity, phone, hours,
-              reviews, claimed status and rank are all recognized. <span className="text-foreground">placeId</span> is
-              the unique key; duplicate rows are skipped automatically.
+              Headers are matched case-insensitively, ignoring spaces, underscores and punctuation, so variants such as
+              <span className="text-foreground"> Phone Number</span>, <span className="text-foreground">phone_unformatted</span> or
+              <span className="text-foreground"> Telephone</span> all resolve. If no phone column is named, the row is scanned
+              for a valid number. <span className="text-foreground">placeId</span> is the unique key; duplicate rows are
+              skipped automatically.
             </p>
           </div>
         </div>
@@ -354,6 +357,7 @@ function ImportReceipt({ summary }: { summary: ImportSummary }) {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat label="Total rows" value={summary.totalRows} tone="muted" />
         <Stat label="Imported" value={summary.imported} tone="success" />
+        <Stat label="With phone" value={summary.withPhone} tone="success" />
         <Stat label="Duplicates skipped" value={summary.duplicates} tone="muted" />
         <Stat label="No phone skipped" value={summary.noPhone} tone="warning" />
         <Stat label="Closed skipped" value={summary.permanentlyClosed} tone="muted" />

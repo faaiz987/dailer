@@ -764,8 +764,9 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-xl">
+    <div className="relative isolate flex min-h-screen flex-col">
+      <div aria-hidden className="ambient-bg pointer-events-none fixed inset-0 -z-10" />
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
@@ -871,6 +872,7 @@ export default function App() {
       </header>
 
       <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+        <div key={view} className="animate-view">
         {view === "dialer" && (
           <div className="space-y-4 sm:space-y-5">
             {leads.length > 0 && (
@@ -1008,6 +1010,7 @@ export default function App() {
         {view === "dnc" && (
           <DncView leads={leads} onRestore={restoreDnc} onSelect={selectLead} />
         )}
+        </div>
       </main>
 
       <ImportDialog

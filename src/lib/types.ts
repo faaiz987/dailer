@@ -138,6 +138,8 @@ export interface ImportSummary {
   imported: number;
   duplicates: number;
   noPhone: number;
+  /** Rows that resolved to a valid phone number. */
+  withPhone: number;
   permanentlyClosed: number;
   temporarilyClosed: number;
   emptyCategory: number;

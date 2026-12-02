@@ -432,3 +432,59 @@ describe("phone normalization", () => {
     expect(normalizePhone("", "", "US")).toBe("");
   });
 });
+
+describe("phone extraction", () => {
+  const parse = async (csv: string) =>
+    parseFile(new File([csv], "leads.csv", { type: "text/csv" }));
+
+  const build = (table: ParsedTable) =>
+    buildLeads(table, { importNoPhone: true, importClosed: true }, new Set(), "US");
+
+  it("finds phone columns with spaces, punctuation or alternate names", async () => {
+    const csv = [
+      "placeId,title,Phone Number,Telephone,countryCode",
+      'p1,Alpha,"(480) 956-4813 ext. 22",,US',
+      "p2,Beta,,+1 (602) 654-4430,US",
+    ].join("\n");
+    const { leads, summary } = build(await parse(csv));
+    expect(leads.map((lead) => lead.phone)).toEqual(["+14809564813", "+16026544430"]);
+    expect(summary.withPhone).toBe(2);
+    expect(summary.noPhone).toBe(0);
+  });
+
+  it("normalizes dotted, spaced and labelled numbers", async () => {
+    const csv = [
+      "placeId,title,phone,countryCode",
+      "p1,Dots,480.956.4813,US",
+      "p2,Label,Phone: 602-362-3166,US",
+      "p3,Bare,14808472040,US",
+    ].join("\n");
+    const { leads } = build(await parse(csv));
+    expect(leads.map((lead) => lead.phone)).toEqual(["+14809564813", "+16023623166", "+14808472040"]);
+  });
+
+  it("recovers a number from any column when no phone header exists", async () => {
+    const csv = ["placeId,title,contact,countryCode", 'p1,Sweatshop,"Call (602) 603-1891",US'].join("\n");
+    const { leads } = build(await parse(csv));
+    expect(leads[0].phone).toBe("+16026031891");
+    expect(leads[0].phoneRaw).toBe("Call (602) 603-1891");
+  });
+
+  it("skips a title line before the real header row", async () => {
+    const csv = [
+      "sep=,",
+      "placeId,title,phone,countryCode",
+      'p1,Crunch Fitness,"(480) 956-4813",US',
+    ].join("\n");
+    const { leads, summary } = build(await parse(csv));
+    expect(leads).toHaveLength(1);
+    expect(leads[0].phone).toBe("+14809564813");
+    expect(summary.withPhone).toBe(1);
+  });
+
+  it("reads tab-separated exports saved with a .csv name", async () => {
+    const csv = ["placeId\ttitle\tphone\tcountryCode", "p1\tAnytime Fitness\t602 362 3166\tUS"].join("\n");
+    const { leads } = build(await parse(csv));
+    expect(leads[0].phone).toBe("+16023623166");
+  });
+});

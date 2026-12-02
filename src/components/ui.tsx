@@ -21,23 +21,23 @@ import { cn } from "../lib/utils";
 /* ---------------------------------- Button --------------------------------- */
 
 export const buttonVariants = cva(
-  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 active:scale-[0.985] [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-input bg-transparent hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+        default: "bg-primary text-primary-foreground shadow-soft hover:bg-primary/92 hover:shadow-card",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/92",
+        outline: "border border-input bg-card/40 hover:border-border hover:bg-accent/80 hover:text-accent-foreground",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/70",
+        ghost: "hover:bg-accent/80 hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         success: "bg-success text-success-foreground hover:bg-success/90",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3.5 text-[13px]",
-        xs: "h-7 rounded px-2 text-xs [&_svg]:size-3.5",
-        lg: "h-12 rounded-lg px-7 text-base",
+        sm: "h-9 rounded-lg px-3.5 text-[13px]",
+        xs: "h-7 rounded-md px-2 text-xs [&_svg]:size-3.5",
+        lg: "h-12 rounded-xl px-7 text-base",
         icon: "h-10 w-10",
         iconSm: "h-9 w-9",
       },
@@ -64,7 +64,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     <input
       ref={ref}
       className={cn(
-        "flex h-10 w-full rounded-md border border-input bg-background/60 px-3.5 py-1 text-sm transition-colors placeholder:text-muted-foreground/60 focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded-lg border border-input bg-card/70 px-3.5 py-1 text-sm transition-colors placeholder:text-muted-foreground/60 hover:border-border focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -78,7 +78,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
     <textarea
       ref={ref}
       className={cn(
-        "flex min-h-[76px] w-full resize-y rounded-md border border-input bg-background/60 px-3.5 py-2.5 text-sm leading-relaxed placeholder:text-muted-foreground/60 focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-h-[76px] w-full resize-y rounded-lg border border-input bg-card/70 px-3.5 py-2.5 text-sm leading-relaxed placeholder:text-muted-foreground/60 hover:border-border focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -93,7 +93,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
       <select
         ref={ref}
         className={cn(
-          "h-10 w-full appearance-none rounded-md border border-input bg-background/60 pl-3.5 pr-9 text-sm focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50",
+          "h-10 w-full appearance-none rounded-lg border border-input bg-card/70 pl-3.5 pr-9 text-sm hover:border-border focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:opacity-50",
           className,
         )}
         {...props}
@@ -145,7 +145,15 @@ export function Badge({ className, variant, ...props }: BadgeProps) {
 /* ---------------------------------- Card ----------------------------------- */
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-xl border border-border/80 bg-card text-card-foreground shadow-card", className)} {...props} />;
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border border-border/70 bg-card text-card-foreground shadow-soft transition-shadow duration-300 hover:shadow-card",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 /* ---------------------------------- Kbd ------------------------------------ */
@@ -218,7 +226,7 @@ export function Collapsible({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className={cn("rounded-lg border border-border/70 bg-background/40", className)}>
+    <div className={cn("rounded-xl border border-border/70 bg-card/50", className)}>
       <button
         type="button"
         aria-expanded={open}
@@ -385,7 +393,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              "pointer-events-auto rounded-xl border border-border/80 bg-popover px-4 py-3 text-sm shadow-lg",
+              "pointer-events-auto animate-rise rounded-xl border border-border/70 bg-popover/95 px-4 py-3 text-sm shadow-card backdrop-blur",
               toast.tone === "success" && "border-emerald-500/40",
               toast.tone === "error" && "border-red-500/40",
             )}
