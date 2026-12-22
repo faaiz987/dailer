@@ -9,6 +9,7 @@ export const EXTRA_COLUMNS = [
   "next_callback_at",
   "notes",
   "disposition_history",
+  "email_log",
 ] as const;
 
 export function mergeHeaderNames(...groups: string[][]): string[] {
@@ -50,6 +51,15 @@ export function buildWorkingCsv(leads: Lead[], importHeaders: string[]): string 
         disposition: entry.disposition,
         note: entry.note ?? "",
         callback_at: entry.callbackAt ?? "",
+      })),
+    );
+    row.email_log = JSON.stringify(
+      (lead.emailLog ?? []).map((entry) => ({
+        at: entry.at,
+        to: entry.to,
+        subject: entry.subject,
+        status: entry.status,
+        error: entry.error ?? "",
       })),
     );
     return row;

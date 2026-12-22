@@ -132,7 +132,7 @@
 
   .grid-table {
     display: grid;
-    grid-template-columns: minmax(210px, 2.3fr) minmax(120px, 1.2fr) 124px 70px 74px 78px 92px 112px 56px 118px;
+    grid-template-columns: minmax(210px, 2.3fr) minmax(120px, 1.2fr) 124px 70px 74px 78px 92px 94px 112px 56px 118px;
   }
 
   /* Soft wash behind the workspace; keeps large empty areas from feeling flat. */
@@ -201,7 +201,7 @@
 
   @media (max-width: 900px) {
     .grid-table {
-      grid-template-columns: minmax(190px, 2fr) minmax(110px, 1.2fr) 118px 66px 70px 74px 86px 106px 50px 108px;
+      grid-template-columns: minmax(190px, 2fr) minmax(110px, 1.2fr) 118px 66px 70px 74px 86px 90px 106px 50px 108px;
     }
   }
 }

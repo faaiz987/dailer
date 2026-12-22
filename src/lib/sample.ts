@@ -520,6 +520,8 @@ function toRow(input: SampleInput): Record<string, string> {
     title: input.duplicateLabel ?? input.title,
     categoryName: input.categoryName,
     placeId: input.placeId,
+    // Reserved .example domain so demo sends can never reach a real inbox.
+    email: `hello@lead${input.rank}.example`,
     phone: input.phone,
     phoneUnformatted: input.phone.replace(/\D/g, ""),
     countryCode: "US",
@@ -562,7 +564,7 @@ export function createSampleCsv(): string {
     title: "Radio Coffee & Beer (duplicate export row)",
     rank: "99",
   });
-  return Papa.unparse(rows, { columns: EXPECTED_COLUMNS });
+  return Papa.unparse(rows, { columns: [...EXPECTED_COLUMNS, "email"] });
 }
 
 export const SAMPLE_LEAD_COUNT = SAMPLES.length;

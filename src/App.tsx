@@ -52,6 +52,7 @@ import {
   startCall,
   type CallSession,
 } from "./lib/call-session";
+import { contactNameFromRaw, emailFromRaw, leadEmail } from "./lib/email";
 import { buildCallLogCsv, buildWorkingCsv, downloadCsv, exportStamp, mergeHeaderNames } from "./lib/export";
 import { formatPhone } from "./lib/format";
 import { buildLeads, parseFile } from "./lib/parse";
@@ -61,6 +62,7 @@ import { analyzeWebsite } from "./lib/website";
 import type {
   AppSettings,
   Disposition,
+  EmailLogEntry,
   HistoryEntry,
   ImportRecord,
   ImportSummary,
@@ -113,6 +115,7 @@ export default function App() {
   const [imports, setImports] = useState<ImportRecord[]>([]);
   const [audits, setAudits] = useState<Record<string, WebsiteAudit>>({});
   const [analyzingId, setAnalyzingId] = useState<string | null>(null);
+  const [emailingIds, setEmailingIds] = useState<string[]>([]);
   const [queueConfig, setQueueConfig] = useState<QueueConfig>(DEFAULT_QUEUE);
   const [session, setSessionState] = useState<SessionState | null>(null);
   const sessionRef = useRef<SessionState | null>(null);
@@ -146,8 +149,14 @@ export default function App() {
           loadWebsiteAudits(),
         ]);
         if (cancelled) return;
-        leadsRef.current = storedLeads;
-        setLeads(storedLeads);
+        const normalizedLeads = storedLeads.map((lead) => ({
+          ...lead,
+          email: lead.email || emailFromRaw(lead.raw),
+          contactName: lead.contactName || contactNameFromRaw(lead.raw),
+          emailLog: lead.emailLog ?? [],
+        }));
+        leadsRef.current = normalizedLeads;
+        setLeads(normalizedLeads);
         setImports(storedImports);
         setAudits(storedAudits);
         setSettings({ ...DEFAULT_SETTINGS, ...(storedSettings ?? {}) });
@@ -667,6 +676,93 @@ export default function App() {
     }
   };
 
+  /* ------------------------------ AI email ------------------------------- */
+
+  const sendLeadEmail = async (lead: Lead) => {
+    const to = leadEmail(lead);
+    if (!to) {
+      push(`${lead.title} has no email address on file`, "error");
+      return;
+    }
+    if (emailingIds.includes(lead.placeId)) return;
+    setEmailingIds((prev) => [...prev, lead.placeId]);
+
+    const logEmail = (entry: EmailLogEntry) =>
+      mutateLead(lead.placeId, (current) => ({
+        email: current.email || to,
+        emailLog: [...(current.emailLog ?? []), entry],
+      }));
+
+    const audit = audits[lead.placeId];
+    try {
+      const response = await fetch("/api/leads/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lead: {
+            placeId: lead.placeId,
+            title: lead.title,
+            categoryName: lead.categoryName,
+            website: lead.website,
+            city: lead.city,
+            state: lead.state,
+            email: to,
+            contactName: lead.contactName,
+            totalScore: lead.totalScore,
+            reviewsCount: lead.reviewsCount,
+            claimThisBusiness: lead.claimThisBusiness,
+            audit: audit
+              ? {
+                  status: audit.status,
+                  score: audit.score,
+                  issues: audit.issues.slice(0, 3).map((issue) => issue.title),
+                  services: audit.recommendations.slice(0, 3).map((rec) => rec.service),
+                }
+              : null,
+          },
+        }),
+      });
+      const raw = await response.text();
+      let data: Record<string, unknown> | null = null;
+      try {
+        data = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+      } catch {
+        /* non-JSON error from the server */
+      }
+      if (!response.ok || !data?.ok) {
+        const message =
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : `Email request failed (${response.status}). Is the local server running?`;
+        throw new Error(message);
+      }
+      const subject = typeof data.subject === "string" ? data.subject : "Personalized email";
+      logEmail({
+        id: uid(),
+        at: typeof data.sentAt === "string" ? data.sentAt : new Date().toISOString(),
+        to: typeof data.to === "string" ? data.to : to,
+        subject,
+        status: "sent",
+        provider: typeof data.provider === "string" ? data.provider : undefined,
+        model: typeof data.model === "string" ? data.model : undefined,
+      });
+      push(`Email sent to ${lead.title} · ${subject}`, "success");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not send the email";
+      logEmail({
+        id: uid(),
+        at: new Date().toISOString(),
+        to,
+        subject: "",
+        status: "failed",
+        error: message.slice(0, 300),
+      });
+      push(`Email failed · ${message}`, "error");
+    } finally {
+      setEmailingIds((prev) => prev.filter((id) => id !== lead.placeId));
+    }
+  };
+
   const clearAllData = async () => {
     try {
       await wipeAll();
@@ -1074,6 +1170,8 @@ export default function App() {
                 audits={audits}
                 analyzingId={analyzingId}
                 onAnalyze={(lead) => void analyzeLead(lead)}
+                emailingIds={emailingIds}
+                onEmail={(lead) => void sendLeadEmail(lead)}
               />
             )}
           </div>

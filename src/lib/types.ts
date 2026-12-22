@@ -24,10 +24,27 @@ export interface HistoryEntry {
   callbackAt?: string;
 }
 
+export interface EmailLogEntry {
+  id: string;
+  at: string;
+  to: string;
+  subject: string;
+  status: "sent" | "failed";
+  error?: string;
+  provider?: string;
+  model?: string;
+}
+
 export interface Lead {
   placeId: string;
   title: string;
   categoryName: string;
+  /** Best email address found on the lead (imported column or raw fallback). */
+  email: string;
+  /** Contact person's name when the export includes one. */
+  contactName: string;
+  /** Every AI email attempt logged against this lead. */
+  emailLog: EmailLogEntry[];
   phone: string;
   phoneRaw: string;
   phoneUnformatted: string;

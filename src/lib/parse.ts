@@ -1,5 +1,6 @@
 import Papa from "papaparse";
 import { BIG_ID_COLUMNS, EXPECTED_COLUMNS } from "./columns";
+import { contactNameFromRaw, emailFromRaw, emailHeaderScore } from "./email";
 import {
   buildAddress,
   dayKey,
@@ -161,7 +162,10 @@ function detectHeaderRow(matrix: string[][]): number {
   const limit = Math.min(matrix.length, 8);
   for (let index = 0; index < limit; index++) {
     const score = (matrix[index] ?? []).reduce(
-      (total, cell) => total + (KNOWN_HEADERS.has(norm(String(cell ?? ""))) ? 1 : 0),
+      (total, cell) => {
+        const value = String(cell ?? "");
+        return total + (KNOWN_HEADERS.has(norm(value)) || emailHeaderScore(value) > 0 ? 1 : 0);
+      },
       0,
     );
     if (score > bestScore) {
@@ -431,10 +435,16 @@ export function buildLeads(
     const address = text(row, "address").trim();
     const formattedAddress = buildAddress({ street, city, state, postalCode }) || address;
 
+    const email = emailFromRaw(raw);
+    const contactName = contactNameFromRaw(raw);
+
     leads.push({
       placeId,
       title: text(row, "title").trim() || "Untitled business",
       categoryName,
+      email,
+      contactName,
+      emailLog: [],
       phone,
       phoneRaw: displayPhone,
       phoneUnformatted: rawPhone,
@@ -485,6 +495,8 @@ export function buildLeads(
         text(row, "neighborhood"),
         text(row, "phone"),
         rawPhone,
+        email,
+        contactName,
       ]
         .join(" ")
         .toLowerCase(),

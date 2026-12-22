@@ -10,6 +10,7 @@ import {
   MIN_HANDOFF_MS,
   startCall,
 } from "../call-session";
+import { leadEmail } from "../email";
 import { buildCallLogCsv, buildWorkingCsv, EXTRA_COLUMNS, mergeHeaderNames } from "../export";
 import { expandScientific, formatPhone, getOpenState, normalizePhone, telHref } from "../format";
 import { buildLeads, parseFile, type ParsedTable } from "../parse";
@@ -34,6 +35,9 @@ function makeLead(overrides: Partial<Lead> = {}): Lead {
     placeId: "ChIJtest",
     title: "Test Plumbing",
     categoryName: "Plumber",
+    email: "",
+    contactName: "",
+    emailLog: [],
     phone: "+15125550199",
     phoneRaw: "(512) 555-0199",
     phoneUnformatted: "15125550199",
@@ -76,7 +80,8 @@ function makeLead(overrides: Partial<Lead> = {}): Lead {
 describe("sample import", () => {
   it("maps all 73 expected headers and skips the duplicate placeId", async () => {
     const { table } = await sampleResult();
-    expect(table.headers.length).toBe(73);
+    expect(table.headers.length).toBe(74);
+    expect(table.extraHeaders).toEqual(["email"]);
     expect(table.matchedHeaders.length).toBe(73);
     expect(table.rows.length).toBe(21);
 
@@ -100,6 +105,13 @@ describe("sample import", () => {
       "Eastside Potters",
       "Vintage Cinema Grill",
     ]);
+  });
+
+  it("includes a safe demo email on every sample lead", async () => {
+    const { leads } = await sampleResult(true, true);
+    expect(leads.every((lead) => lead.email.endsWith(".example"))).toBe(true);
+    const radio = leads.find((lead) => lead.title === "Radio Coffee & Beer");
+    expect(radio?.email).toBe("hello@lead1.example");
   });
 
   it("normalizes phone numbers to E.164", async () => {
@@ -486,5 +498,44 @@ describe("phone extraction", () => {
     const csv = ["placeId\ttitle\tphone\tcountryCode", "p1\tAnytime Fitness\t602 362 3166\tUS"].join("\n");
     const { leads } = build(await parse(csv));
     expect(leads[0].phone).toBe("+16023623166");
+  });
+});
+
+describe("email extraction", () => {
+  const parse = async (csv: string) =>
+    parseFile(new File([csv], "leads.csv", { type: "text/csv" }));
+  const build = (table: ParsedTable) =>
+    buildLeads(table, { importNoPhone: true, importClosed: true }, new Set(), "US");
+
+  it("reads email and contact name from common lead columns", async () => {
+    const csv = [
+      "placeId,title,E-mail,Contact Name,countryCode",
+      "p1,Alpha Plumbing,Owner@AlphaPlumbing.com,Dana Reed,US",
+    ].join("\n");
+    const { leads } = build(await parse(csv));
+    expect(leads[0].email).toBe("owner@alphaplumbing.com");
+    expect(leads[0].contactName).toBe("Dana Reed");
+    expect(leads[0].emailLog).toEqual([]);
+    expect(leads[0].searchString).toContain("owner@alphaplumbing.com");
+  });
+
+  it("falls back to any cell with an email and strips mailto links", async () => {
+    const csv = ["placeId,title,notes", "p1,Beta Cafe,mailto:hello@beta.example"].join("\n");
+    const { leads } = build(await parse(csv));
+    expect(leads[0].email).toBe("hello@beta.example");
+    expect(leads[0].contactName).toBe("");
+  });
+
+  it("leaves email empty when the export has none", async () => {
+    const csv = ["placeId,title", "p1,Gamma Shop"].join("\n");
+    const { leads } = build(await parse(csv));
+    expect(leads[0].email).toBe("");
+    expect(leadEmail(leads[0])).toBe("");
+  });
+
+  it("finds an email on older stored leads from the raw row", () => {
+    expect(leadEmail({ email: "", raw: { "Business Email": "Desk@OldLead.example" } })).toBe(
+      "desk@oldlead.example",
+    );
   });
 });

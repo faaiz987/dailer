@@ -1,5 +1,18 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Globe, Search, Users } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronRight,
+  Globe,
+  Loader2,
+  Mail,
+  MailCheck,
+  MailX,
+  Search,
+  Users,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { lastEmailLog, leadEmail } from "../lib/email";
 import { formatDateTime, formatPhone } from "../lib/format";
 import { flagsFor, statusLabel } from "../lib/queue";
 import type { Lead, WebsiteAudit } from "../lib/types";
@@ -30,6 +43,8 @@ interface ListViewProps {
   audits: Record<string, WebsiteAudit>;
   analyzingId: string | null;
   onAnalyze: (lead: Lead) => void;
+  emailingIds: string[];
+  onEmail: (lead: Lead) => void;
 }
 
 const STATUS_OPTIONS = [
@@ -43,7 +58,7 @@ const STATUS_OPTIONS = [
   { value: "dnc", label: "Do not call" },
 ];
 
-export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: ListViewProps) {
+export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze, emailingIds, onEmail }: ListViewProps) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("rank");
@@ -80,7 +95,7 @@ export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: Li
       if (status === "flagged" && !(flags.flagged || flags.dnc)) return false;
       if (status === "queue" && (flags.dnc || flags.flagged)) return false;
       if (query) {
-        const haystack = `${lead.title} ${lead.categoryName} ${lead.phone} ${lead.city} ${lead.state} ${lead.postalCode} ${lead.neighborhood} ${formatPhone(lead.phone)}`.toLowerCase();
+        const haystack = `${lead.title} ${lead.categoryName} ${lead.phone} ${lead.city} ${lead.state} ${lead.postalCode} ${lead.neighborhood} ${formatPhone(lead.phone)} ${leadEmail(lead)}`.toLowerCase();
         if (!haystack.includes(query)) return false;
       }
       return true;
@@ -187,15 +202,15 @@ export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: Li
             const flags = flagsFor(lead);
             const flag = flagBadge(flags);
             return (
-              <button
+              <div
                 key={lead.placeId}
-                type="button"
-                onClick={() => onSelect(lead)}
-                className={cn(
-                  "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-accent/60",
-                  flags.dnc && "opacity-60",
-                )}
+                className={cn("flex items-center gap-1.5 py-1 pl-2 pr-3", flags.dnc && "opacity-60")}
               >
+                <button
+                  type="button"
+                  onClick={() => onSelect(lead)}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors active:bg-accent/60"
+                >
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-[13px] font-medium">{lead.title}</span>
@@ -239,7 +254,9 @@ export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: Li
                   <StatusBadge status={lead.status} />
                   <ChevronRight className="h-4 w-4 text-muted-foreground/40" />
                 </span>
-              </button>
+                </button>
+                <EmailButton lead={lead} sending={emailingIds.includes(lead.placeId)} onEmail={onEmail} />
+              </div>
             );
           })
         )}
@@ -256,7 +273,7 @@ export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: Li
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
         className="hidden max-h-[calc(100vh-300px)] min-h-[420px] overflow-auto md:block"
       >
-        <div className="sticky top-0 z-10 min-w-[1220px] border-b border-border/70 bg-card/95 backdrop-blur">
+        <div className="sticky top-0 z-10 min-w-[1310px] border-b border-border/70 bg-card/95 backdrop-blur">
           <div className="grid-table h-[44px] items-center px-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             <SortHeader label="Business" active={sortKey === "title"} onClick={() => sortBy("title")} icon={sortIcon("title")} />
             <SortHeader label="Category" active={sortKey === "category"} onClick={() => sortBy("category")} icon={sortIcon("category")} />
@@ -265,6 +282,7 @@ export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: Li
             <SortHeader label="Reviews" active={sortKey === "reviews"} onClick={() => sortBy("reviews")} icon={sortIcon("reviews")} />
             <SortHeader label="Claimed" active={sortKey === "claimed"} onClick={() => sortBy("claimed")} icon={sortIcon("claimed")} />
             <span>Website</span>
+            <span>Email</span>
             <SortHeader label="Status" active={sortKey === "status"} onClick={() => sortBy("status")} icon={sortIcon("status")} />
             <SortHeader label="Tries" active={sortKey === "attempts"} onClick={() => sortBy("attempts")} icon={sortIcon("attempts")} />
             <SortHeader label="Last called" active={sortKey === "lastCalled"} onClick={() => sortBy("lastCalled")} icon={sortIcon("lastCalled")} />
@@ -278,7 +296,7 @@ export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: Li
             <div className="mt-1 text-xs text-muted-foreground">Try a different search or status filter.</div>
           </div>
         ) : (
-          <div className="relative min-w-[1220px]" style={{ height: totalHeight }}>
+          <div className="relative min-w-[1310px]" style={{ height: totalHeight }}>
             <div style={{ transform: `translateY(${start * ROW_HEIGHT}px)` }}>
               {visible.map((lead) => {
                 const flags = flagsFor(lead);
@@ -360,6 +378,13 @@ export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: Li
                       </button>
                     </div>
                     <div>
+                      <EmailButton
+                        lead={lead}
+                        sending={emailingIds.includes(lead.placeId)}
+                        onEmail={onEmail}
+                      />
+                    </div>
+                    <div>
                       <StatusBadge status={lead.status} />
                     </div>
                     <div className="tabular text-muted-foreground">{lead.attempts || "—"}</div>
@@ -416,6 +441,84 @@ export function ListView({ leads, onSelect, audits, analyzingId, onAnalyze }: Li
         </Dialog>
       )}
     </div>
+  );
+}
+
+function EmailButton({
+  lead,
+  sending,
+  onEmail,
+}: {
+  lead: Lead;
+  sending: boolean;
+  onEmail: (lead: Lead) => void;
+}) {
+  const email = leadEmail(lead);
+  const last = lastEmailLog(lead);
+  const state = sending
+    ? "sending"
+    : !email
+      ? "none"
+      : last?.status === "failed"
+        ? "failed"
+        : last?.status === "sent"
+          ? "sent"
+          : "idle";
+  const label =
+    state === "sending"
+      ? "Sending"
+      : state === "none"
+        ? "No email"
+        : state === "failed"
+          ? "Retry"
+          : state === "sent"
+            ? "Sent"
+            : "Email";
+  const title = !email
+    ? "No email address on file"
+    : sending
+      ? `Writing and sending a personalized email to ${email}…`
+      : last
+        ? `${last.status === "sent" ? "Last sent" : "Last attempt failed"} ${formatDateTime(last.at)} to ${email}${
+            last.subject ? ` · ${last.subject}` : ""
+          }${last.error ? ` · ${last.error}` : ""}. Click to send again.`
+        : `Write and send a personalized AI email to ${email}`;
+  const Icon = sending
+    ? Loader2
+    : !email
+      ? Mail
+      : last?.status === "failed"
+        ? MailX
+        : last?.status === "sent"
+          ? MailCheck
+          : Mail;
+
+  return (
+    <button
+      type="button"
+      disabled={!email || sending}
+      onClick={(event) => {
+        event.stopPropagation();
+        onEmail(lead);
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+      title={title}
+      aria-label={title}
+      className={cn(
+        "inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[10.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:cursor-not-allowed",
+        state === "none" && "border-border/60 bg-background/40 text-muted-foreground/60",
+        state === "idle" &&
+          "border-primary/35 bg-primary/10 text-primary hover:border-primary/60 hover:bg-primary/15",
+        state === "sending" && "border-primary/35 bg-primary/10 text-primary",
+        state === "sent" &&
+          "border-emerald-500/35 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/15 dark:text-emerald-400",
+        state === "failed" &&
+          "border-amber-500/40 bg-amber-500/10 text-amber-600 hover:bg-amber-500/15 dark:text-amber-400",
+      )}
+    >
+      <Icon className={cn("h-3 w-3", sending && "animate-spin")} />
+      <span>{label}</span>
+    </button>
   );
 }
 

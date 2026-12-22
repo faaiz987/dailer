@@ -1,6 +1,6 @@
 # Lead Dialer
 
-A local-first, single-page cold-calling workspace for a Google Maps lead export. No backend, no auth, no API keys, and no lead data ever leaves the browser.
+A local-first, single-page cold-calling workspace for a Google Maps lead export. Leads stay in the browser (IndexedDB). An optional local API server handles one-click AI email sending.
 
 ![stack](https://img.shields.io/badge/React-18-149eca) ![stack](https://img.shields.io/badge/TypeScript-5-3178c6) ![stack](https://img.shields.io/badge/Vite-6-646cff)
 
@@ -20,7 +20,42 @@ npm test           # parser / queue / export tests (Vitest)
 npm run preview
 ```
 
-Click **Load sample data** to demo without a file. The sample exercises all 73 columns, duplicate handling, flagged leads, hours, review distributions and a full queue.
+Click **Load sample data** to demo without a file. The sample exercises all 73 columns, duplicate handling, flagged leads, hours, review distributions and a full queue. Sample emails use the reserved `.example` domain, so they never reach a real inbox.
+
+## One-click AI email
+
+The **Leads** table has an **Email** button on every row (desktop and mobile). On click it sends the lead's details to the local API, which writes a personalized email with an LLM and sends it immediately to the lead's stored address. There is no preview step.
+
+- The lead's email comes from its imported row (`email`, `e-mail`, `email address`, `contact email`, `business email`, `owner email`, and similar headers, or any cell that looks like an email). Older stored leads are read from their original row too.
+- If a lead has no email, the button is disabled and says **No email**.
+- While sending, the button shows **Sending**. On success it shows **Sent**; on failure it shows **Retry** and the error in a toast. Every attempt is logged on the lead (`emailLog`) and in the `email_log` export column.
+- Personalization uses the business name, category, city/state, contact name, website and any website analysis already run for that lead.
+
+The persona is a professional web developer with 7+ years of experience, pitching a new website or an upgrade with advanced features. The LLM is asked for a short, confident, non-spammy email with one low-pressure question and an opt-out line.
+
+### Email setup (environment variables)
+
+Copy `.env.example` to `.env`, fill in the values, and restart the dev or preview server. `.env` is gitignored.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Yes | API key for the AI email writer. |
+| `OPENAI_MODEL` | No | Model name. Default `gpt-4o-mini`. |
+| `OPENAI_BASE_URL` | No | Any OpenAI-compatible endpoint. Default `https://api.openai.com/v1`. |
+| `EMAIL_FROM` | Yes | Sender address, e.g. `you@yourdomain.com` or `Your Name <you@yourdomain.com>`. The domain must be verified with your email provider. |
+| `EMAIL_FROM_NAME` | No | Sender name used in the signature and `From` header. |
+| `EMAIL_REPLY_TO` | No | Reply-to address. Defaults to the address in `EMAIL_FROM`. |
+| `RESEND_API_KEY` | Email option A | Sends through the Resend API. |
+| `SMTP_HOST` | Email option B | Sends through SMTP when `RESEND_API_KEY` is not set. |
+| `SMTP_PORT` | No | Default `587`. |
+| `SMTP_SECURE` | No | `true` for implicit TLS (port 465). Defaults to `true` when the port is 465. |
+| `SMTP_USER`, `SMTP_PASS` | No | SMTP login when your server needs authentication. |
+
+If the LLM or email settings are missing, the API returns a clear error that lists the missing variable names, and nothing is sent.
+
+The endpoint is `POST /api/leads/email` with `{ "lead": { ... } }`. It is served by `npm run dev` and `npm run preview` (the Vite server). A static-only deploy of `dist/` does not include it; keep the app behind a Node process for email sending.
+
+**Important:** the button sends immediately and cannot be recalled. Test with your own email address first and check your provider's sending rules and local cold-email laws.
 
 ## What it does
 
@@ -34,7 +69,8 @@ Click **Load sample data** to demo without a file. The sample exercises all 73 c
 - **Dispositions** `1`–`6` and `9`: timestamp, attempts++, per-lead history, callback date, DNC confirmation, auto-advance, optional auto-dial. Notes autosave on blur.
 - **Call tracking**: handing the number off starts a call timer, shown above the lead details. Returning to this tab (or pressing **Call ended**) stops it and offers one-tap outcomes that log the call and load — and with dialer mode, dial — the next lead.
 - **Queue builder** filters by category, rating range, review range, claimed, location/zip and text; orders by rank, rating, reviews or a deterministic random seed. Session snapshots keep their own queue and stats.
-- **List view** is a sortable, filterable, virtualized table of every lead (including flagged/DNC).
+- **List view** is a sortable, filterable, virtualized table of every lead (including flagged/DNC), with a website status chip and a one-click AI **Email** button per row.
+- **Website analysis** fetches a lead's site when asked, scores mobile/conversion/content/trust, lists issues and suggests services to pitch. Leads without a site are marked **No website**. Results are cached in IndexedDB.
 - **Due callbacks** surface in the rail, with optional browser notifications. DNC has its own list and an explicit restore flow.
 - **Export** the working CSV (original columns + `status`, `attempts`, `last_called_at`, `next_callback_at`, `notes`, `disposition_history`) or a call-log CSV with one row per attempt.
 - **Keyboard-first**: `Space`/`→` next, `←` back, `1`–`6`/`9` dispositions, `D` dialpad, `/` search, `?` cheatsheet, `Esc` close dialogs.
@@ -47,8 +83,8 @@ Database `lead-dialer`, version 1:
 
 | Store | Key | Contents |
 | --- | --- | --- |
-| `leads` | `placeId` | Normalized lead, raw original header map, status, attempts, notes, callback/snooze timestamps, `history[]` |
-| `kv` | `key` | `settings` (`AppSettings`), `session` (`SessionState`), `importHeaders` (`string[]`) |
+| `leads` | `placeId` | Normalized lead, email, raw original header map, status, attempts, notes, callback/snooze timestamps, `history[]`, `emailLog[]` |
+| `kv` | `key` | `settings` (`AppSettings`), `session` (`SessionState`), `importHeaders` (`string[]`), `imports` (`ImportRecord[]`), `websiteAudits` (`Record<string, WebsiteAudit>`) |
 
 A history entry:
 
@@ -90,7 +126,9 @@ src/
     QueueBuilder.tsx      filters and ordering
     SessionBar.tsx        live session stats
     SideRail.tsx          due callbacks / up next
-    ListView.tsx          virtualized all-leads table
+    ListView.tsx          virtualized all-leads table with email button
+    SourceFiles.tsx       loaded spreadsheet and import history
+    WebsiteAnalysis.tsx   website status badge, audit panel, pitch copy
     DncView.tsx           DNC list + restore
     SettingsDialog.tsx    calling, webhook, data management
     ShortcutsDialog.tsx   cheatsheet
@@ -105,8 +143,15 @@ src/
     queue.ts              queue filters/sorts, flags, session stats
     export.ts             working CSV + call log CSV
     sample.ts             20 demo leads (plus a deliberate duplicate row)
+    email.ts              email/contact extraction from imported rows
+    website.ts            website fetching, scoring, issues, recommendations
     types.ts              domain types, defaults, disposition map
     __tests__/            Vitest coverage for the core logic
+server/
+  email.ts                LLM generation, Resend and SMTP sending
+  http.ts                 POST /api/leads/email handler
+  vite-plugin.ts          mounts the API on the dev and preview servers
+  __tests__/              email service tests (mocked LLM/Resend, local SMTP sink)
 ```
 
 ### Notes and limits
@@ -117,6 +162,6 @@ src/
 - **Zoom Phone dials through the Zoom app.** Choosing **Zoom Phone (app)** makes the call button open `zoomphonecall://{number}`, Zoom's documented click-to-dial URI, which launches the Zoom desktop or mobile app and starts the call from the Zoom Phone number on the signed-in account. It needs the Zoom app installed and signed in, and Android blocks the scheme (no `tel`/`zoomphonecall` support there) — on Android copy from the dialpad and paste into Zoom instead.
 - **No browser can see inside Zoom, so call status is inferred.** Zoom Phone reports call events (`phone.caller_ringing`, `phone.caller_connected`, `phone.caller_ended`, call elements) only to a Marketplace app's public HTTPS webhook endpoint with OAuth credentials, and a `zoomphonecall://` launch carries no call id to correlate. This app is local-only with no server or Zoom credentials, so the dialer times the call from the handoff, marks it ended when you return to the tab after at least two seconds away, or when you press **Call ended**, and then shows the outcomes. Logging one advances the queue — the next lead dials automatically when dialer mode is on. Nothing is written to history until you log an outcome.
 - Browser dialers open in a new tab so the dialer screen keeps its place. If a pop-up is blocked, allow pop-ups for this site or tap the number yourself.
-- Browser notifications require permission and a secure context; the optional webhook is the only outbound request and only fires on explicit Click-to-call.
+- Browser notifications require permission and a secure context. Outbound requests only happen when you click **Email**, **Analyze website**, or **Click-to-call** (webhook). Email sends lead details to your configured LLM and email provider through the local server; everything else stays in the browser.
 - IndexedDB may be blocked in strict private/incognito modes. The app reports a failure instead of pretending data was saved.
 - Clearing local data in Settings deletes leads and call history from this browser after a second confirmation. Export first.
